@@ -9,8 +9,10 @@ About 20 minutes, once. You need three free accounts: GitHub (you have it), Supa
    - Save the database password somewhere safe (you won't need it day to day).
 2. When the project is ready, open **SQL Editor → New query**, paste the whole of
    [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
-3. Open [`supabase/seed.sql`](supabase/seed.sql), change the four emails at the top
-   (Ayla, Mike, Justin, Catherine) to real addresses, paste it into a new query and **Run**.
+3. Open [`supabase/seed.sql`](supabase/seed.sql), put your and Ayla's real emails at the top,
+   paste it into a new query and **Run**. Nothing is emailed to anyone: the emails are only the list of
+   who may sign in. Justin and Catherine are optional; leave them as `null` and add them later
+   from the Team page.
    This loads the January to November roadmap, areas, onboarding steps, starter crop plan and docs.
 4. Open **Project Settings → API keys** (or the **Connect** button) and copy:
    - the **Project URL** (`https://xxxx.supabase.co`)

@@ -1,15 +1,19 @@
 -- Recreation Station HQ: starting content, taken from the role listing and the
 -- emails with Justin (December 2026). Everything here can be edited in the app.
 --
--- BEFORE RUNNING: change the four email addresses just below to real ones.
+-- BEFORE RUNNING: put your and Ayla's real emails just below.
+-- Nothing is sent to these addresses. They are only the list of who is allowed
+-- to sign in. Justin and Catherine are optional: leave them as null for now and
+-- add them later from the Team page when you're ready.
+
 -- Only these people (plus anyone you add later in the Team page) can sign in.
 
 do $$
 declare
   ayla_email      text := 'ayla@example.com';      -- CHANGE ME
   mike_email      text := 'mike@example.com';      -- CHANGE ME
-  justin_email    text := 'justin@example.com';    -- CHANGE ME
-  catherine_email text := 'catherine@example.com'; -- CHANGE ME
+  justin_email    text := null;  -- optional, e.g. 'justin@example.com'
+  catherine_email text := null;  -- optional
 
   ayla uuid; mike uuid; justin uuid; catherine uuid;
   p_jan uuid; p_feb uuid; p_mar uuid; p_season uuid; p_pack uuid;
@@ -19,10 +23,14 @@ begin
     values (ayla_email, 'Ayla', 'Operations Manager', true, '2027-02-01', '2027-11-15') returning id into ayla;
   insert into people (email, full_name, role_title, is_admin, on_site_from, on_site_to)
     values (mike_email, 'Mike', 'Host, Guest Experience, Garden & Kitchen', true, '2027-02-01', '2027-11-15') returning id into mike;
-  insert into people (email, full_name, role_title, is_admin, notes)
-    values (justin_email, 'Justin', 'Founder, host & creative director', true, 'Family now UK-based; present through preparation and part of the season.') returning id into justin;
-  insert into people (email, full_name, role_title, is_admin, notes)
-    values (catherine_email, 'Catherine', 'Business & finance (remote, Kenya)', false, 'Oversees budgets, financial planning, contracts and the wider commercial side.') returning id into catherine;
+  if justin_email is not null then
+    insert into people (email, full_name, role_title, is_admin, notes)
+      values (justin_email, 'Justin', 'Founder, host & creative director', true, 'Family now UK-based; present through preparation and part of the season.') returning id into justin;
+  end if;
+  if catherine_email is not null then
+    insert into people (email, full_name, role_title, is_admin, notes)
+      values (catherine_email, 'Catherine', 'Business & finance (remote, Kenya)', false, 'Oversees budgets, financial planning, contracts and the wider commercial side.') returning id into catherine;
+  end if;
 
   -- Areas of ownership ----------------------------------------------
   insert into areas (id, name, lead_id, summary, responsibilities, color, sort) values
@@ -72,7 +80,10 @@ begin
    array['Budgets per area', 'Contracts', 'Financial planning'], '#6b5b7a', 7);
 
   insert into area_members (area_id, person_id) values
-    ('operations', mike), ('programme', mike), ('host', ayla), ('business', justin), ('host', justin);
+    ('operations', mike), ('programme', mike), ('host', ayla);
+  if justin is not null then
+    insert into area_members (area_id, person_id) values ('business', justin), ('host', justin);
+  end if;
 
   -- Phases ----------------------------------------------------------
   insert into phases (name, starts_on, ends_on, summary, sort) values
