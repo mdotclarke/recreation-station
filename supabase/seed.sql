@@ -10,8 +10,8 @@
 
 do $$
 declare
-  ayla_email      text := 'ayla@example.com';      -- CHANGE ME
-  mike_email      text := 'mike@example.com';      -- CHANGE ME
+  ayla_email      text := 'aylaiowens@gmail.com';      -- CHANGE ME
+  mike_email      text := 'only.michael.clarke@gmail.com';      -- CHANGE ME
   justin_email    text := null;  -- optional, e.g. 'justin@example.com'
   catherine_email text := null;  -- optional
 
