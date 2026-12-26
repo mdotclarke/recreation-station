@@ -1,19 +1,29 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { parse, today } from '../lib/dates'
 import { Catalogue, NO_FILTERS, type Filters } from './Catalogue'
+import { FORAGE, monthsOf, photosOf, photoUrl, seasonLength } from './forage'
 import { Forage } from './Forage'
 import { GardenPlanner } from './GardenPlanner'
 import { HarvestYear } from './HarvestYear'
+import { Season } from './Season'
 import type { GardenStore } from './types'
+import { useGardenYear, type Batch } from './year'
 
 export type Tab = { id: string; label: string; content: ReactNode }
 
-/** Jardin Sauvage: the garden's pages behind one set of tabs. The open tab is in the address, so Back works. */
+/**
+ * Jardin Sauvage: the garden's pages behind one set of tabs. The open tab is in the address, so Back works.
+ * What is planted in the beds feeds one forecast (useGardenYear), and every page reads that.
+ */
 export function GardenApp({ store, canEdit, note, extra = [] }: { store: GardenStore; canEdit: boolean; note?: ReactNode; extra?: Tab[] }) {
+  const year = useGardenYear(store)
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [plant, setPlant] = useState<string | null>(null)
   const [wild, setWild] = useState<string | null>(null)
-  /** Chosen in the catalogue and waiting for squares in a bed. */
+  /** Chosen on another page and waiting for its place in a bed. */
   const [planting, setPlanting] = useState<string | null>(null)
+  const [bedId, setBedId] = useState<string | null>(null)
+  const [openPlant, setOpenPlant] = useState<string | null>(null)
   const hash = () => window.location.hash.slice(1)
   const [at, setAt] = useState(hash)
   useEffect(() => {
@@ -23,42 +33,50 @@ export function GardenApp({ store, canEdit, note, extra = [] }: { store: GardenS
   }, [])
   const go = (id: string) => { window.location.hash = id; setAt(id); window.scrollTo({ top: 0 }) }
   const showPlant = (key: string) => { setWild(null); setPlant(key); go('plants') }
+  const showWild = (key: string) => { setPlant(null); setWild(key); go('forage') }
+  const place = (key: string) => { setPlant(null); setOpenPlant(null); setPlanting(key); go('beds') }
+  const showBatch = (b: Batch) => { setPlant(null); setPlanting(null); setBedId(b.first.bed_id); setOpenPlant(b.first.id); go('beds') }
 
   const tabs: Tab[] = [
-    { id: 'beds', label: 'Beds', content: <GardenPlanner store={store} canEdit={canEdit} planting={planting} onPlanting={setPlanting} /> },
-    { id: 'plants', label: 'Plants', content: <Catalogue store={store} canEdit={canEdit} filters={filters} setFilters={setFilters} open={plant} setOpen={setPlant}
-      onPlant={key => { setPlant(null); setPlanting(key); go('beds') }} onForage={key => { setPlant(null); setWild(key); go('forage') }} /> },
-    { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} onCatalogue={showPlant} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
-    { id: 'forage', label: 'Forage', content: <Forage open={wild} setOpen={setWild} onCatalogue={showPlant} /> },
+    { id: 'season', label: 'Season', content: <Season store={store} year={year} canEdit={canEdit} onPlanting={showBatch} onPlant={place} onWild={showWild} onBeds={() => go('beds')} /> },
+    { id: 'beds', label: 'Beds', content: <GardenPlanner store={store} year={year} canEdit={canEdit} planting={planting} onPlanting={setPlanting} bedId={bedId} onBed={setBedId} openPlant={openPlant} onOpenPlant={setOpenPlant} /> },
+    { id: 'plants', label: 'Plants', content: <Catalogue store={store} year={year} canEdit={canEdit} filters={filters} setFilters={setFilters} open={plant} setOpen={setPlant} onPlant={place} onBatch={showBatch} onForage={showWild} /> },
+    { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} year={year} canEdit={canEdit} onCatalogue={showPlant} onPlant={place} onBatch={showBatch} onBeds={() => go('beds')} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
+    { id: 'forage', label: 'Wild', content: <Forage open={wild} setOpen={setWild} onCatalogue={showPlant} /> },
     ...extra,
   ]
   const tab = tabs.find(t => t.id === at) ?? tabs[0]
   const waiting = store.loading && tab.id !== 'forage'
   return <>
-    <header className="wild-head">
-      <div><h1>Jardin Sauvage</h1></div>
-      <Meadow />
-    </header>
+    <header className="wild-head"><h1>Jardin Sauvage</h1><InSeason onOpen={showWild} /></header>
     <nav className="tabs" aria-label="Garden pages">{tabs.map(t =>
       <a key={t.id} href={`#${t.id}`} className={t === tab ? 'on' : ''} aria-current={t === tab ? 'page' : undefined}
         onClick={e => { e.preventDefault(); go(t.id) }}>{t.label}</a>)}</nav>
     {note}
     {waiting ? <section className="card"><div className="empty">Loading the garden…</div></section> : tab.content}
+    <Meadow />
   </>
 }
 
-/** A strip of the plants in the guide: fennel, poppy, wild garlic, nettle and a parasol mushroom. */
+/** Photos of what is in season outside, so the top of the page changes through the year. */
+function InSeason({ onOpen }: { onOpen: (key: string) => void }) {
+  const month = parse(today()).getMonth()
+  const list = FORAGE.filter(f => monthsOf(f.season).has(month) && photosOf(f.key).length).sort((a, b) => seasonLength(a) - seasonLength(b)).slice(0, 6)
+  return <div className="in-season" aria-label="In season now">{list.map(f => <button key={f.key} onClick={() => onOpen(f.key)} aria-label={`${f.name}, in season now`} title={f.name}><img src={photoUrl(photosOf(f.key)[0])} alt="" /></button>)}</div>
+}
+
+/** The meadow at the foot of every page: fennel, poppy, wild garlic, nettle and a parasol mushroom. */
 function Meadow() {
-  return <svg className="meadow" viewBox="0 0 320 90" aria-hidden="true" preserveAspectRatio="xMaxYMax slice">
-    <path d="M0 90c30-16 70-22 120-21s130 3 200-13v34z" fill="#3d5f45" />
-    <g fill="none" stroke="#a9c08a" strokeWidth="2" strokeLinecap="round">
+  return <div className="meadow"><svg viewBox="0 0 320 90" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+    <ellipse cx="160" cy="118" rx="900" ry="54" fill="#d4eab5" />
+    <g fill="none" stroke="#6fa552" strokeWidth="2" strokeLinecap="round">
       <path d="M46 78V26M46 40l-10-10M46 40l10-10M46 30l-5-9M46 30l5-9" /><path d="M104 76c0-14-3-22-3-34M150 74c1-10 4-16 4-24M214 74V36M278 66c0-12 3-20 2-32" />
-      <path d="M214 66c-8 0-12-4-14-9 7 0 12 3 14 9zM214 66c8 0 12-4 14-9-7 0-12 3-14 9zM214 53c-7 0-10-3-12-8 6 0 10 3 12 8zM214 53c7 0 10-3 12-8-6 0-10 3-12 8z" fill="#7fa06a" />
+      <path d="M214 66c-8 0-12-4-14-9 7 0 12 3 14 9zM214 66c8 0 12-4 14-9-7 0-12 3-14 9zM214 53c-7 0-10-3-12-8 6 0 10 3 12 8zM214 53c7 0 10-3 12-8-6 0-10 3-12 8z" fill="#8cc06a" />
     </g>
-    <g fill="#d9b64a"><circle cx="35" cy="28" r="3.4" /><circle cx="57" cy="28" r="3.4" /><circle cx="41" cy="19" r="3.4" /><circle cx="51" cy="19" r="3.4" /><circle cx="46" cy="24" r="3.4" /></g>
-    <path d="M88 38c0-12 26-12 26 0 0 9-8 11-13 11s-13-2-13-11z" fill="#c9572f" /><circle cx="101" cy="40" r="3.4" fill="#2a2a24" />
-    <g fill="#f8f2e4">{[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx="154" cy="42" rx="3" ry="7" transform={`rotate(${a} 154 48)`} />)}</g><circle cx="154" cy="48" r="2.6" fill="#d9b64a" />
-    <path d="M250 70c1-10 1-18 0-26" stroke="#e8dcc4" strokeWidth="5" strokeLinecap="round" /><path d="M230 46c2-18 38-18 40 0-12 4-28 4-40 0z" fill="#b98b62" /><path d="M244 54h12" stroke="#e8dcc4" strokeWidth="3" strokeLinecap="round" />
-    <g fill="#8f7cc0"><circle cx="280" cy="32" r="3" /><circle cx="276" cy="38" r="3" /><circle cx="284" cy="39" r="3" /><circle cx="277" cy="45" r="3" /><circle cx="283" cy="47" r="3" /></g>
-  </svg>
+    <g fill="#f5c43c"><circle cx="35" cy="28" r="3.4" /><circle cx="57" cy="28" r="3.4" /><circle cx="41" cy="19" r="3.4" /><circle cx="51" cy="19" r="3.4" /><circle cx="46" cy="24" r="3.4" /></g>
+    <path d="M88 38c0-12 26-12 26 0 0 9-8 11-13 11s-13-2-13-11z" fill="#ea5a3c" /><circle cx="101" cy="40" r="3.4" fill="#2a2a24" />
+    <g fill="#ffffff" stroke="#d9dccb" strokeWidth=".8">{[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx="154" cy="42" rx="3" ry="7" transform={`rotate(${a} 154 48)`} />)}</g><circle cx="154" cy="48" r="2.6" fill="#f5c43c" />
+    <path d="M250 70c1-10 1-18 0-26" stroke="#f1e3c8" strokeWidth="5" strokeLinecap="round" /><path d="M230 46c2-18 38-18 40 0-12 4-28 4-40 0z" fill="#c4915f" /><path d="M244 54h12" stroke="#f1e3c8" strokeWidth="3" strokeLinecap="round" />
+    <g fill="#9a7fd4"><circle cx="280" cy="32" r="3" /><circle cx="276" cy="38" r="3" /><circle cx="284" cy="39" r="3" /><circle cx="277" cy="45" r="3" /><circle cx="283" cy="47" r="3" /></g>
+  </svg></div>
 }

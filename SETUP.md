@@ -76,11 +76,11 @@ npm run dev                  # opens http://localhost:5173
 
 ### Jardin Sauvage on its own
 
-`npm run build:planner` builds just the garden app (beds, plant catalogue, harvest year and foraging
-guide) into `dist-planner/`, with sample beds and no sign-in or database. It is the version used to try
+`npm run build:planner` builds just the garden app (season jobs, beds, plant catalogue, harvest year
+and wild plant guide) into `dist-planner/`, with sample beds and no sign-in or database. It is the version used to try
 it out before the full site is online.
 
-Foraging photos are in `public/foraging/`, with their credits in `src/garden/photos.json`. They come
+Plant photos are in `public/foraging/`, with their credits in `src/garden/photos.json`. They come
 from iNaturalist's open data under CC0, CC BY or CC BY-SA licences, so keep the credit next to each one.
 Look at any new photo yourself before adding it, and check that it shows the right species. The map in
 `src/garden/sightings.json` is made from the same data, with the department outline from france-geojson.

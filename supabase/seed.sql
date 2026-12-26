@@ -170,7 +170,7 @@ begin
    ('Zone A (rename me)', null, null, 'Placeholder until the January garden survey.', 1),
    ('Zone B (rename me)', null, null, null, 2),
    ('Zone C (rename me)', null, null, null, 3),
-   ('Herb and children''s beds', null, null, 'For Nature Club and family activities.', 4);
+   ('Children''s beds', null, null, 'For Nature Club and family activities.', 4);
 
   insert into garden_plantings (crop, sow_month, plant_out_month, harvest_from_month, harvest_to_month, notes) values
    ('Garlic', 10, null, 6, 7, 'Planted the previous autumn, if any was.'),

@@ -19,7 +19,7 @@ export const PREFACE: { title: string; points: string[] }[] = [
     'Leave the old, the tiny and most of the patch. Don\'t rake the soil.',
     'Skip roadsides, sprayed fields, and streams below grazing animals.',
   ] },
-  { title: 'Before you eat', points: [
+  { title: 'If it were ever eaten', points: [
     'Have mushrooms checked by a pharmacist trained in mushrooms, or by the Société Mycologique d\'Ardèche in Privas, which runs free sessions in October and November.',
     'Don\'t trust a phone app for mushrooms. Apps are behind many poisonings.',
     'Photograph what you picked and keep some aside. It helps the poison centre.',

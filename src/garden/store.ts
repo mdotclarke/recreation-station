@@ -30,10 +30,16 @@ export function useGardenStore(): GardenStore {
       if (!err) await plants.reload()
       return err
     },
+    arrangeBeds: async (list, remove, moved = []) => {
+      // Beds first, then plants, then removals, because a removed bed takes the plants still in it along.
+      let err = await run(bedsT().upsert(list, { defaultToNull: false }), beds.reload)
+      if (!err && moved.length) err = await run(plantsT().upsert(moved, { defaultToNull: false }), plants.reload)
+      return err || !remove.length ? err : run(bedsT().delete().in('id', remove), beds.reload)
+    },
     addPlants: p => run(plantsT().insert(p), plants.reload),
     updatePlants: (ids, patch) => run(plantsT().update(patch).in('id', ids), plants.reload),
     removePlants: ids => run(plantsT().delete().in('id', ids), plants.reload),
     setPick: (crop, on) => run(on ? supabase.from('garden_picks').upsert({ crop }) : supabase.from('garden_picks').delete().eq('crop', crop), picks.reload),
-    saveSettings: s => run(supabase.from('garden_settings').upsert({ id: 1, zone: s.zone, last_frost: s.last_frost, first_frost: s.first_frost }), settings.reload),
+    saveSettings: s => run(supabase.from('garden_settings').upsert({ id: 1, zone: s.zone, last_frost: s.last_frost, first_frost: s.first_frost, plot_w: s.plot_w, plot_h: s.plot_h }), settings.reload),
   }
 }

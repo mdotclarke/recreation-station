@@ -6,7 +6,7 @@ garden planner, kitchen suppliers and SOPs, team directory and onboarding.
 - **This week**: your tasks, overdue items, key dates, who's on site, the garden this month.
 - **Roadmap**: phases from January prep to pack-down, tasks as a list or a calendar, filters by area and person.
 - **Areas**: Operations, Host & guest experience, Garden, Kitchen, Education & programme, Site, Business. Each with a lead, team, responsibilities, tasks and docs.
-- **Garden (Jardin Sauvage)**: catalogue of wild and cultivated plants, a year view of the harvest that shows gaps, a foraging guide for the Ardèche with poisonous lookalikes, bed planner (beds to scale, plants placed on a 30 cm grid, a growing zone setting, planting windows, harvest forecasts and feeding dates), month-by-month crop calendar, garden jobs.
+- **Garden (Jardin Sauvage)**: a monthly job list and what to pick, bed planner (ready-made or own bed layouts, planting by date in rows, staggered or by hand, companion plants, harvest forecasts and feeding dates, a growing zone setting), catalogue of wild and cultivated plants, a harvest year drawn from the beds that shows thin months, a guide to recognising wild plants of the Ardèche with lookalikes side by side, garden jobs.
 - **Kitchen**: suppliers with order days and lead times, menus, SOPs and chef handover.
 - **Team**: directory, on-site dates, personal onboarding checklists, invite-only access.
 - **Docs**: all SOPs, menus, guides and notes.

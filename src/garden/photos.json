@@ -1194,15 +1194,6 @@
 "shows": "Well hidden in dead leaves"
 }
 ],
-"hedgehog": [
-{
-"file": "hedgehog-1.webp",
-"by": "Patrick Meurin",
-"licence": "CC BY 4.0",
-"id": 152565746,
-"shows": "Spines under the cap"
-}
-],
 "parasol": [
 {
 "file": "parasol-1.webp",
@@ -1434,6 +1425,615 @@
 "licence": "CC BY-SA 4.0",
 "id": 55468152,
 "shows": "Orange form, with few warts left"
+}
+],
+"webcap": [
+{
+"file": "webcap-1.webp",
+"by": "Virn Stothers",
+"licence": "CC BY 4.0",
+"id": 432119176,
+"shows": "Thick rusty gills, seen from the side and below"
+},
+{
+"file": "webcap-2.webp",
+"by": "Victoria M.",
+"licence": "CC BY 4.0",
+"id": 226106634,
+"shows": "Rust-orange all over, in moss"
+}
+],
+"small-lepiota": [
+{
+"file": "small-lepiota-1.webp",
+"by": "ÖkopatóPál",
+"licence": "CC0",
+"id": 436936537,
+"shows": "Dark scales on a pale cap"
+},
+{
+"file": "small-lepiota-2.webp",
+"by": "ionafraser",
+"licence": "CC BY 4.0",
+"id": 438798312,
+"shows": "A group in leaf litter"
+}
+],
+"woolly-milkcap": [
+{
+"file": "woolly-milkcap-1.webp",
+"by": "fernium",
+"licence": "CC BY 4.0",
+"id": 444308752,
+"shows": "Shaggy edge to the cap"
+},
+{
+"file": "woolly-milkcap-2.webp",
+"by": "Jamie O'Neill",
+"licence": "CC BY 4.0",
+"id": 327648318,
+"shows": "Pink cap with darker rings"
+}
+],
+"fools-funnel": [
+{
+"file": "fools-funnel-1.webp",
+"by": "Piermario Maculan",
+"licence": "CC0",
+"id": 333384387,
+"shows": "Crowded pale gills, in grass"
+},
+{
+"file": "fools-funnel-2.webp",
+"by": "Lucian Clanet",
+"licence": "CC BY 4.0",
+"id": 440636318,
+"shows": "Frosty white cap"
+}
+],
+"water-dropwort": [
+{
+"file": "water-dropwort-1.webp",
+"by": "Terry Instone",
+"licence": "CC BY 4.0",
+"id": 140198754,
+"shows": "Flower head"
+},
+{
+"file": "water-dropwort-2.webp",
+"by": "Chris Webb",
+"licence": "CC BY 4.0",
+"id": 348987730,
+"shows": "Leaves, like flat parsley"
+}
+],
+"hedgehog": [
+{
+"file": "hedgehog-1.webp",
+"by": "Kristian Bosak",
+"licence": "CC BY 4.0",
+"id": 251022889,
+"shows": "Spines under the cap"
+},
+{
+"file": "hedgehog-2.webp",
+"by": "Daniela Costa",
+"licence": "CC BY 4.0",
+"id": 339808155,
+"shows": "Pale cap and thick stem"
+}
+],
+"apple": [
+{
+"file": "apple-1.webp",
+"by": "Michel Langeveld",
+"licence": "CC BY 4.0",
+"id": 225892131,
+"shows": "Ripe fruit on the tree"
+}
+],
+"aubergine": [
+{
+"file": "aubergine-1.webp",
+"by": "Ong Jyh Seng",
+"licence": "CC BY-SA 4.0",
+"id": 23333193,
+"shows": "Fruit ready to cut"
+}
+],
+"basil": [
+{
+"file": "basil-1.webp",
+"by": "marytmn",
+"licence": "CC0",
+"id": 16660167,
+"shows": "Young plants"
+}
+],
+"blueberry": [
+{
+"file": "blueberry-1.webp",
+"by": "John Baur",
+"licence": "CC BY 4.0",
+"id": 20998503,
+"shows": "Ripe berries"
+}
+],
+"broad-bean": [
+{
+"file": "broad-bean-1.webp",
+"by": "carolinavidal",
+"licence": "CC BY 4.0",
+"id": 232617252,
+"shows": "In flower"
+}
+],
+"celery": [
+{
+"file": "celery-1.webp",
+"by": "Debra Leunen",
+"licence": "CC0",
+"id": 69328633,
+"shows": "Leaves in a bed"
+}
+],
+"chard": [
+{
+"file": "chard-1.webp",
+"by": "Maaike Verschueren",
+"licence": "CC BY 4.0",
+"id": 61941512,
+"shows": "Red-stemmed leaves"
+}
+],
+"chicory": [
+{
+"file": "chicory-1.webp",
+"by": "Andrew Sebastian",
+"licence": "CC BY 4.0",
+"id": 154633000,
+"shows": "The flower, if left to bloom"
+}
+],
+"chilli": [
+{
+"file": "chilli-1.webp",
+"by": "Said Jimenez",
+"licence": "CC BY 4.0",
+"id": 22375200,
+"shows": "Ripe chillies"
+}
+],
+"chives": [
+{
+"file": "chives-1.webp",
+"by": "wewantashrubbery",
+"licence": "CC0",
+"id": 78530469,
+"shows": "In flower"
+}
+],
+"climbing-bean": [
+{
+"file": "climbing-bean-1.webp",
+"by": "linkie",
+"licence": "CC BY 4.0",
+"id": 66118799,
+"shows": "Leaves on the climb"
+}
+],
+"dwarf-bean": [
+{
+"file": "dwarf-bean-1.webp",
+"by": "Diogo Luiz",
+"licence": "CC BY 4.0",
+"id": 53843925,
+"shows": "Picked pods"
+}
+],
+"cauliflower": [
+{
+"file": "cauliflower-1.webp",
+"by": "Paulo Galvão",
+"licence": "CC BY 4.0",
+"id": 61524289,
+"shows": "Head ready to cut"
+}
+],
+"comfrey": [
+{
+"file": "comfrey-1.webp",
+"by": "mister_bumble",
+"licence": "CC0",
+"id": 38675199,
+"shows": "In flower"
+}
+],
+"coriander": [
+{
+"file": "coriander-1.webp",
+"by": "Peter de Lange",
+"licence": "CC0",
+"id": 5996304,
+"shows": "In flower"
+}
+],
+"courgette": [
+{
+"file": "courgette-1.webp",
+"by": "Nick Kleinschmidt",
+"licence": "CC BY 4.0",
+"id": 87025087,
+"shows": "Young fruit with its flower"
+}
+],
+"cucumber": [
+{
+"file": "cucumber-1.webp",
+"by": "Lek Khauv",
+"licence": "CC BY 4.0",
+"id": 12454235,
+"shows": "Flowers on the vine"
+}
+],
+"endive": [
+{
+"file": "endive-1.webp",
+"by": "Michel Langeveld",
+"licence": "CC BY 4.0",
+"id": 138291313,
+"shows": "Frilled leaves"
+}
+],
+"dill": [
+{
+"file": "dill-1.webp",
+"by": "blacktnt",
+"licence": "CC BY-SA 4.0",
+"id": 214178042,
+"shows": "Flower head"
+}
+],
+"tarragon": [
+{
+"file": "tarragon-1.webp",
+"by": "Halema J",
+"licence": "CC BY 4.0",
+"id": 193102163,
+"shows": "Leafy shoots"
+}
+],
+"chervil": [
+{
+"file": "chervil-1.webp",
+"by": "Patrick Hacker",
+"licence": "CC BY 4.0",
+"id": 63820010,
+"shows": "Young leaves"
+}
+],
+"mint": [
+{
+"file": "mint-1.webp",
+"by": "Juan Carlos Caicedo Hernández",
+"licence": "CC BY 4.0",
+"id": 21754202,
+"shows": "Fresh shoots"
+}
+],
+"garlic": [
+{
+"file": "garlic-1.webp",
+"by": "Hider David Rodi Cáceres",
+"licence": "CC BY 4.0",
+"id": 92026096,
+"shows": "Young plant"
+}
+],
+"gooseberry": [
+{
+"file": "gooseberry-1.webp",
+"by": "MJDapifer",
+"licence": "CC BY 4.0",
+"id": 140052350,
+"shows": "Leaves and green fruit"
+}
+],
+"horseradish": [
+{
+"file": "horseradish-1.webp",
+"by": "William Stephens",
+"licence": "CC BY 4.0",
+"id": 78936928,
+"shows": "Leaves"
+}
+],
+"jerusalem-artichoke": [
+{
+"file": "jerusalem-artichoke-1.webp",
+"by": "John Fones",
+"licence": "CC0",
+"id": 10200102,
+"shows": "In flower"
+}
+],
+"kale": [
+{
+"file": "kale-1.webp",
+"by": "Brian",
+"licence": "CC BY 4.0",
+"id": 63277253,
+"shows": "Curly leaves"
+}
+],
+"lavender": [
+{
+"file": "lavender-1.webp",
+"by": "Fabien Piednoir",
+"licence": "CC BY-SA 4.0",
+"id": 80635304,
+"shows": "In flower"
+}
+],
+"amaranth": [
+{
+"file": "amaranth-1.webp",
+"by": "Oleksandr Shynder",
+"licence": "CC BY 4.0",
+"id": 169877426,
+"shows": "Coloured leaves"
+}
+],
+"lettuce": [
+{
+"file": "lettuce-1.webp",
+"by": "Jenny Saito",
+"licence": "CC BY 4.0",
+"id": 125703970,
+"shows": "Loose leaves"
+}
+],
+"lovage": [
+{
+"file": "lovage-1.webp",
+"by": "M Sorensen",
+"licence": "CC0",
+"id": 42172596,
+"shows": "A leafy clump"
+}
+],
+"melon": [
+{
+"file": "melon-1.webp",
+"by": "Ong Jyh Seng",
+"licence": "CC BY-SA 4.0",
+"id": 26727438,
+"shows": "Ripe, netted skin"
+}
+],
+"nasturtium": [
+{
+"file": "nasturtium-1.webp",
+"by": "margaritarestrepou",
+"licence": "CC0",
+"id": 237954252,
+"shows": "In flower"
+}
+],
+"onion": [
+{
+"file": "onion-1.webp",
+"by": "buriedanimal",
+"licence": "CC0",
+"id": 120090266,
+"shows": "Bulb in the soil"
+}
+],
+"parsley": [
+{
+"file": "parsley-1.webp",
+"by": "Jon Sullivan",
+"licence": "CC BY 4.0",
+"id": 9490427,
+"shows": "Curled leaves"
+}
+],
+"pea": [
+{
+"file": "pea-1.webp",
+"by": "Bob Walker",
+"licence": "CC BY 4.0",
+"id": 185505643,
+"shows": "The flower"
+}
+],
+"pepper": [
+{
+"file": "pepper-1.webp",
+"by": "Ong Jyh Seng",
+"licence": "CC BY-SA 4.0",
+"id": 50271215,
+"shows": "Fruit on the plant"
+}
+],
+"plum": [
+{
+"file": "plum-1.webp",
+"by": "Alexandr Stanislavschi",
+"licence": "CC BY 4.0",
+"id": 152683971,
+"shows": "Ripe fruit"
+}
+],
+"calendula": [
+{
+"file": "calendula-1.webp",
+"by": "Alexis Tinker-Tsavalas",
+"licence": "CC BY 4.0",
+"id": 71591376,
+"shows": "The flower"
+}
+],
+"potato": [
+{
+"file": "potato-1.webp",
+"by": "Jason Grant",
+"licence": "CC BY 4.0",
+"id": 78759780,
+"shows": "In flower"
+}
+],
+"quince": [
+{
+"file": "quince-1.webp",
+"by": "Carlos Franquinho",
+"licence": "CC BY-SA 4.0",
+"id": 55540043,
+"shows": "Fruit on the tree"
+}
+],
+"raspberry": [
+{
+"file": "raspberry-1.webp",
+"by": "Kai Löhr",
+"licence": "CC BY 4.0",
+"id": 46839245,
+"shows": "Ripe fruit"
+}
+],
+"redcurrant": [
+{
+"file": "redcurrant-1.webp",
+"by": "Annika Lindqvist",
+"licence": "CC BY 4.0",
+"id": 9351415,
+"shows": "Ripe fruit"
+}
+],
+"rhubarb": [
+{
+"file": "rhubarb-1.webp",
+"by": "Urgamal Magsar",
+"licence": "CC BY 4.0",
+"id": 222072590,
+"shows": "Stalks at the crown"
+}
+],
+"rocket": [
+{
+"file": "rocket-1.webp",
+"by": "Adam Kranz",
+"licence": "CC0",
+"id": 37980437,
+"shows": "Leaves and flower"
+}
+],
+"rosemary": [
+{
+"file": "rosemary-1.webp",
+"by": "Yves Bas",
+"licence": "CC BY 4.0",
+"id": 96811509,
+"shows": "In flower"
+}
+],
+"runner-bean": [
+{
+"file": "runner-bean-1.webp",
+"by": "Martín Sánchez Vilchis",
+"licence": "CC BY-SA 4.0",
+"id": 51000558,
+"shows": "In flower"
+}
+],
+"sage": [
+{
+"file": "sage-1.webp",
+"by": "purperlibel",
+"licence": "CC BY-SA 4.0",
+"id": 66624811,
+"shows": "Leaves"
+}
+],
+"spinach": [
+{
+"file": "spinach-1.webp",
+"by": "Adam Kranz",
+"licence": "CC0",
+"id": 38286907,
+"shows": "Leaves"
+}
+],
+"spring-onion": [
+{
+"file": "spring-onion-1.webp",
+"by": "taniaat",
+"licence": "CC BY 4.0",
+"id": 245432653,
+"shows": "A lifted plant"
+}
+],
+"strawberry": [
+{
+"file": "strawberry-1.webp",
+"by": "Fede y Vani",
+"licence": "CC0",
+"id": 175810715,
+"shows": "In flower"
+}
+],
+"summer-savory": [
+{
+"file": "summer-savory-1.webp",
+"by": "Emanuele Santarelli",
+"licence": "CC BY-SA 4.0",
+"id": 47108410,
+"shows": "The flower"
+}
+],
+"sunflower": [
+{
+"file": "sunflower-1.webp",
+"by": "Ellen Watrous",
+"licence": "CC0",
+"id": 22155955,
+"shows": "The flower head"
+}
+],
+"sweetcorn": [
+{
+"file": "sweetcorn-1.webp",
+"by": "Peter Gabler",
+"licence": "CC0",
+"id": 47349146,
+"shows": "In flower"
+}
+],
+"grape": [
+{
+"file": "grape-1.webp",
+"by": "Alan Weakley",
+"licence": "CC0",
+"id": 23959966,
+"shows": "Ripening bunch"
+}
+],
+"tomatillo": [
+{
+"file": "tomatillo-1.webp",
+"by": "Sandy Wolkenberg",
+"licence": "CC BY 4.0",
+"id": 45454095,
+"shows": "Fruit in papery husks"
+}
+],
+"tomato": [
+{
+"file": "tomato-1.webp",
+"by": "ahaislip",
+"licence": "CC0",
+"id": 29715031,
+"shows": "Ripe fruit"
 }
 ]
 }

@@ -23,6 +23,8 @@ export type Bed = {
   id: string; name: string; location: string | null; size: string | null; notes: string | null; sort: number
   /** Measurements and position on the garden plan, in metres. Null until the bed is measured. */
   length_m: number | null; width_m: number | null; x_m: number; y_m: number; rotated: boolean
+  /** Outline and edging on the plan. Beds saved before these existed are straight-sided with wooden edges. */
+  shape?: 'rect' | 'round' | null; edging?: 'wood' | 'stone' | 'none' | null
 }
 export type Planting = {
   id: string; bed_id: string | null; crop: string; variety: string | null

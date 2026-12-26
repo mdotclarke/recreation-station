@@ -2,7 +2,7 @@ import type { Bed } from '../lib/types'
 import type { Method } from './crops'
 import { zoneOf, type ZoneId } from './zones'
 
-/** Garden beds are planted on a grid of 30 cm squares. */
+/** Plant positions are saved in steps of 30 cm: col 1.5 is half a step past the second one. */
 export const CELL_M = 0.3
 
 export type Plant = {
@@ -15,10 +15,12 @@ export type GardenSettings = {
   zone: ZoneId
   /** Average last spring frost and first autumn frost, as MM-DD. */
   last_frost: string; first_frost: string
+  /** The growing space the beds sit in, in metres. Null until someone sets it. */
+  plot_w: number | null; plot_h: number | null
 }
 export const settingsFor = (id: ZoneId): GardenSettings => {
   const z = zoneOf(id)
-  return { zone: z.id, last_frost: z.last_frost, first_frost: z.first_frost }
+  return { zone: z.id, last_frost: z.last_frost, first_frost: z.first_frost, plot_w: null, plot_h: null }
 }
 /** Our best guess for the site until someone there confirms it: a valley in the Ardèche mountains. */
 export const DEFAULT_SETTINGS = settingsFor('8a')
@@ -33,6 +35,8 @@ export type GardenStore = {
   addBed: (b: Omit<Bed, 'id'>) => Result
   updateBed: (id: string, patch: Partial<Bed>) => Result
   removeBed: (id: string) => Result
+  /** Saves several beds at once, adding new ones, and removes the listed ones. Plants given are saved in their new places first. */
+  arrangeBeds: (beds: Bed[], remove: string[], moved?: Plant[]) => Result
   addPlants: (p: NewPlant[]) => Result
   updatePlants: (ids: string[], patch: Partial<NewPlant>) => Result
   removePlants: (ids: string[]) => Result
@@ -42,7 +46,11 @@ export type GardenStore = {
 
 export type MeasuredBed = Bed & { length_m: number; width_m: number }
 export const isMeasured = (b: Bed): b is MeasuredBed => !!b.length_m && !!b.width_m
-export const gridOf = (b: { length_m: number; width_m: number }) => ({
-  cols: Math.max(1, Math.floor(b.length_m / CELL_M + 0.01)),
-  rows: Math.max(1, Math.floor(b.width_m / CELL_M + 0.01)),
+/** Where a plant's middle sits, in metres along and across its bed. */
+export const spotAt = (p: { col: number; row: number }) => ({ along: (p.col + 0.5) * CELL_M, across: (p.row + 0.5) * CELL_M })
+/** The size a bed needs so that none of these plants ends up outside it. */
+export const roomFor = (plants: Plant[]) => ({
+  length: Math.max(0.3, ...plants.map(p => spotAt(p).along + 0.1)), width: Math.max(0.3, ...plants.map(p => spotAt(p).across + 0.1)),
 })
+/** The space a bed takes up on the plan, across and down. */
+export const footprint = (b: { length_m: number; width_m: number; rotated: boolean }) => b.rotated ? { w: b.width_m, h: b.length_m } : { w: b.length_m, h: b.width_m }

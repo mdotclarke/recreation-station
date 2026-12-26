@@ -72,6 +72,21 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
     removeBed: id => write(
       () => { setBeds(l => (l ?? []).filter(b => b.id !== id)); setByBed(x => ({ ...x, [id]: [] })) },
       async d => { await d.doc(`beds/${id}`).delete(); await d.doc(`bedplants/${id}`).delete() }),
+    arrangeBeds: (list, remove, moved = []) => {
+      const ids = new Set(moved.map(p => p.id)), next: Record<string, Plant[]> = {}
+      for (const bed of moved.length ? new Set([...Object.keys(all), ...moved.map(p => p.bed_id)]) : [])
+        if (!remove.includes(bed)) next[bed] = [...(all[bed] ?? []).filter(p => !ids.has(p.id)), ...moved.filter(p => p.bed_id === bed)]
+      return write(
+        () => {
+          setBeds(l => [...(l ?? []).filter(b => !remove.includes(b.id) && !list.some(x => x.id === b.id)), ...list].sort((a, c) => a.sort - c.sort))
+          setByBed(x => { const y = { ...x, ...next }; for (const id of remove) delete y[id]; return y })
+        },
+        async d => {
+          // Plants reach their new beds before any old bed goes.
+          await Promise.all([...list.map(b => d.doc(`beds/${b.id}`).set(b)), ...Object.entries(next).map(([id, plants]) => d.doc(`bedplants/${id}`).set({ plants }))])
+          await Promise.all(remove.flatMap(id => [d.doc(`beds/${id}`).delete(), d.doc(`bedplants/${id}`).delete()]))
+        })
+    },
     addPlants: (rows: NewPlant[]) => {
       const id = rows[0].bed_id
       return putPlants({ [id]: [...all[id] ?? [], ...rows.map(r => ({ ...r, id: crypto.randomUUID() }))] })
