@@ -11,8 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "^6.0.0",
-    "@fontsource/young-serif": "^6.0.0",
+    "@fontsource-variable/cormorant": "^6.0.0",
+    "@fontsource/alegreya-sans": "^6.0.0",
     "@supabase/supabase-js": "^2.120.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

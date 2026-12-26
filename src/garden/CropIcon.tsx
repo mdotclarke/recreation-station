@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Crop, Shape } from './crops'
 
-const LEAF = '#5c8a48'
+const LEAF = '#7f9a5e'
 const SHAPES: Record<Shape, (c: string) => ReactNode> = {
   stalk: c => <><path d="M10 29L7 9M16 29V6M22 29l3-20" stroke={c} strokeWidth="4.4" strokeLinecap="round" /><path d="M7 12V5M16 9V2M25 12V5" stroke={LEAF} strokeWidth="5" strokeLinecap="round" /></>,
   flower: c => <><path d="M16 30V18" stroke={LEAF} strokeWidth="2.4" strokeLinecap="round" /><path d="M16 27c4 0 6-2 7-5-4 0-6 2-7 5z" fill={LEAF} /><g fill={c}>{[0, 60, 120, 180, 240, 300].map(a => <ellipse key={a} cx="16" cy="6.5" rx="3.4" ry="5" transform={`rotate(${a} 16 12)`} />)}</g><circle cx="16" cy="12" r="3" fill="#fff6d8" /></>,
@@ -21,5 +21,5 @@ const SHAPES: Record<Shape, (c: string) => ReactNode> = {
 }
 
 export function CropIcon({ crop, size = 28 }: { crop: Crop; size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">{SHAPES[crop.shape](crop.color)}</svg>
+  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="crop-icon"><g className="wash" transform="translate(.9 .6)">{SHAPES[crop.shape](crop.color)}</g><g className="ink">{SHAPES[crop.shape](crop.color)}</g></svg>
 }

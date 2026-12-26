@@ -6,7 +6,7 @@ import { LAYOUTS, slotsFor, type LayoutId, type Slot } from './gardenLayouts'
 function Mini({ slots, w, h }: { slots: Slot[]; w: number; h: number }) {
   const id = useId().replace(/\W/g, '')
   return <svg viewBox={`-20 -20 ${w * 100 + 40} ${h * 100 + 40}`} aria-hidden="true"><GroundDefs id={id} />
-    <rect x="-20" y="-20" width={w * 100 + 40} height={h * 100 + 40} rx="30" fill={`url(#${id}-path)`} />
+    <rect x="-20" y="-20" width={w * 100 + 40} height={h * 100 + 40} fill={`url(#${id}-path)`} />
     {slots.map((s, i) => <g key={i} transform={`translate(${s.x * 100} ${s.y * 100})`}><BedShape id={id} w={s.w * 100} h={s.h * 100} bed={{ shape: s.round ? 'round' : 'rect', edging: s.open ? 'none' : 'wood' }} /></g>)}</svg>
 }
 

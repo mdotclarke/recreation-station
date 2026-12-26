@@ -76,7 +76,7 @@ npm run dev                  # opens http://localhost:5173
 
 ### Live weather for the garden
 The frost and watering alerts use average dates until someone sets where the garden is, on the
-Calendar page. After that the page asks MET Norway (api.met.no, free, CC BY 4.0) for the forecast,
+Calendar page (under Season). After that the page asks MET Norway (api.met.no, free, CC BY 4.0) for the forecast,
 with the place rounded to about a kilometre. No account or key is needed.
 
 ### Jardin Sauvage on its own

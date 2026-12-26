@@ -1,14 +1,17 @@
 import type { Bed } from '../lib/types'
 
+const INK = '#4a4436'
+
 /** The fills used by the plan and the bed view. */
 export function GroundDefs({ id }: { id: string }) {
   return <defs>
-    <pattern id={`${id}-soil`} width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="scale(.7)"><rect width="34" height="34" fill="#b08760" />
-      <g fill="#9c734d"><circle cx="6" cy="8" r="1.7" /><circle cx="22" cy="4" r="1.2" /><circle cx="28" cy="20" r="1.8" /><circle cx="13" cy="25" r="1.4" /></g><g fill="#c19a73"><circle cx="15" cy="13" r="1.3" /><circle cx="30" cy="30" r="1.2" /><circle cx="4" cy="21" r="1.1" /></g></pattern>
-    <pattern id={`${id}-path`} width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#fbf4e3" />
-      <g fill="#ecdfc2"><circle cx="10" cy="14" r="2" /><circle cx="38" cy="8" r="1.6" /><circle cx="50" cy="34" r="2.2" /><circle cx="22" cy="44" r="1.8" /></g></pattern>
-    <pattern id={`${id}-grass`} width="70" height="70" patternUnits="userSpaceOnUse"><rect width="70" height="70" fill="#d9edbd" />
-      <g fill="none" stroke="#b5d790" strokeWidth="2" strokeLinecap="round"><path d="M12 20l-3-7M12 20l1-9M12 20l5-6M48 52l-3-7M48 52l1-9M48 52l5-6" /></g></pattern>
+    {/* A thin wash with pen strokes over it, as on an engraved garden plan. */}
+    <pattern id={`${id}-soil`} width="40" height="28" patternUnits="userSpaceOnUse"><rect width="40" height="28" fill="#dccbb0" />
+      <path d="M3 6h9M20 4h6M31 9h7M8 14h5M22 13h10M2 21h7M15 22h9M31 20h6" stroke="#8f7654" strokeOpacity=".38" strokeWidth=".9" strokeLinecap="round" /></pattern>
+    <pattern id={`${id}-path`} width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#fdfcf7" />
+      <g fill="#cfc8b4"><circle cx="10" cy="14" r="1" /><circle cx="38" cy="8" r=".8" /><circle cx="50" cy="34" r="1.1" /><circle cx="22" cy="44" r=".9" /></g></pattern>
+    <pattern id={`${id}-grass`} width="96" height="80" patternUnits="userSpaceOnUse"><rect width="96" height="80" fill="#e8eddb" />
+      <g fill="none" stroke="#8ba36a" strokeWidth="1.2" strokeLinecap="round" strokeOpacity=".75"><path d="M16 26l-3-8M16 26l1-11M16 26l5-7M64 66l-3-8M64 66l1-11M64 66l5-7" /></g></pattern>
   </defs>
 }
 
@@ -17,12 +20,11 @@ export function BedShape({ id, w, h, bed }: { id: string; w: number; h: number; 
   const edging = bed.edging ?? 'wood'
   const shape = (grow: number, props: React.SVGProps<SVGRectElement> & React.SVGProps<SVGEllipseElement>) => bed.shape === 'round'
     ? <ellipse cx={w / 2} cy={h / 2} rx={w / 2 + grow} ry={h / 2 + grow} {...props} />
-    : <rect x={-grow} y={-grow} width={w + 2 * grow} height={h + 2 * grow} rx={edging === 'none' ? 14 : 5} {...props} />
+    : <rect x={-grow} y={-grow} width={w + 2 * grow} height={h + 2 * grow} rx={edging === 'none' ? 10 : 1} {...props} />
   return <>
-    {edging !== 'none' && <g transform="translate(3 5)">{shape(3, { fill: '#7a6a48', fillOpacity: 0.22 })}</g>}
     {shape(0, { fill: `url(#${id}-soil)` })}
-    {edging === 'none' && shape(0, { fill: 'none', stroke: '#c9ae86', strokeWidth: 5, strokeOpacity: 0.8 })}
-    {edging === 'wood' && <>{shape(0, { fill: 'none', stroke: '#c08a4e', strokeWidth: 8 })}{shape(1, { fill: 'none', stroke: '#e3b77d', strokeWidth: 3 })}</>}
-    {edging === 'stone' && <>{shape(0, { fill: 'none', stroke: '#a9a79c', strokeWidth: 10 })}{shape(0, { fill: 'none', stroke: '#dedcd2', strokeWidth: 9, strokeDasharray: '15 3 21 3 11 3' })}</>}
+    {edging === 'none' && shape(0, { fill: 'none', stroke: '#8f7654', strokeWidth: 2.5, strokeDasharray: '14 6' })}
+    {edging === 'wood' && <>{shape(3, { fill: 'none', stroke: '#fdfcf7', strokeWidth: 7 })}{shape(6, { fill: 'none', stroke: INK, strokeWidth: 2 })}{shape(0, { fill: 'none', stroke: INK, strokeWidth: 1.4 })}</>}
+    {edging === 'stone' && <>{shape(4, { fill: 'none', stroke: INK, strokeWidth: 12 })}{shape(4, { fill: 'none', stroke: '#eceae2', strokeWidth: 9, strokeDasharray: '15 2 21 2 11 2' })}</>}
   </>
 }

@@ -102,7 +102,7 @@ export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onC
     const box = drag?.id === f.id ? drag.box : featureBox(f), on = editing && f.id === feature
     return <g key={f.id} className={`plan-feature ${f.kind}`} transform={`translate(${box.x} ${box.y})`} aria-label={`${featureName(f)}, ${f.w_m} by ${f.h_m} metres`} role={editing ? 'button' : 'img'} tabIndex={editing ? 0 : undefined}
       onClick={editing ? () => onFeature?.(f.id) : undefined} onKeyDown={e => featureKey(e, f)} onPointerDown={e => down(e, f.id, featureBox(f), 'move', id => onFeature?.(id))} onPointerMove={go} onPointerUp={upFeature} onPointerCancel={() => setDrag(null)}>
-      {on && (f.kind === 'tree' || f.kind === 'water' ? <ellipse className="halo" cx={box.w / 2} cy={box.h / 2} rx={box.w / 2 + 10} ry={box.h / 2 + 10} /> : <rect className="halo" x="-10" y="-10" width={box.w + 20} height={box.h + 20} rx="14" />)}
+      {on && (f.kind === 'tree' || f.kind === 'water' ? <ellipse className="halo" cx={box.w / 2} cy={box.h / 2} rx={box.w / 2 + 10} ry={box.h / 2 + 10} /> : <rect className="halo" x="-10" y="-10" width={box.w + 20} height={box.h + 20} />)}
       <FeatureShape kind={f.kind} w={box.w} h={box.h} /></g>
   }
   const active = features.find(f => f.id === feature)
@@ -121,8 +121,8 @@ export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onC
     <svg ref={svg} viewBox={`${left} ${-PAD} ${wide} ${vh}`} width={wide * px} height={vh * px} role="group" aria-label={`Garden plan, ${plot.w} by ${plot.h} metres`}>
       <GroundDefs id={id} /><TopDefs id={id} crops={looks.map(l => cropOf(l.plant.crop))} />
       <rect x={left} y={-PAD} width={wide} height={vh} fill={`url(#${id}-grass)`} />
-      <rect width={W} height={H} rx="16" fill={`url(#${id}-path)`} stroke="#e6d6b2" strokeWidth="4" />
-      {editing && <path d={[...Array.from({ length: Math.ceil(plot.w) - 1 }, (_, i) => `M${(i + 1) * 100} 0V${H}`), ...Array.from({ length: Math.ceil(plot.h) - 1 }, (_, i) => `M0 ${(i + 1) * 100}H${W}`)].join('')} stroke="#d9c79c" strokeWidth={1 / px} strokeDasharray={`${3 / px} ${5 / px}`} />}
+      <rect width={W} height={H} fill={`url(#${id}-path)`} stroke="#4a4436" strokeWidth={1.2 / px} />
+      {editing && <path d={[...Array.from({ length: Math.ceil(plot.w) - 1 }, (_, i) => `M${(i + 1) * 100} 0V${H}`), ...Array.from({ length: Math.ceil(plot.h) - 1 }, (_, i) => `M0 ${(i + 1) * 100}H${W}`)].join('')} stroke="#b9b29c" strokeWidth={1 / px} strokeDasharray={`${3 / px} ${5 / px}`} />}
       <g className="plan-size" fontSize={text} textAnchor="middle"><text x={W / 2} y={-PAD / 2 + text * 0.35}>{plot.w} m</text><text transform={`translate(${-PAD / 2 + text * 0.35} ${H / 2}) rotate(-90)`}>{plot.h} m</text></g>
       {features.filter(f => f.kind === 'path').map(drawFeature)}
       {beds.map(b => {
@@ -131,7 +131,7 @@ export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onC
         return <g key={b.id} data-bed={b.id} className={`plan-bed ${on ? 'on' : ''} ${over === b.id ? 'over' : ''}`} role="button" tabIndex={0} aria-pressed={on} aria-label={`${b.name}, ${b.length_m} by ${b.width_m} metres`}
           transform={`translate(${box.x} ${box.y})`} onClick={() => onSelect(b.id)} onKeyDown={e => key(e, b)}
           onPointerDown={e => down(e, b.id, boxOf(b), 'move', onSelect)} onPointerMove={go} onPointerUp={() => up(b)} onPointerCancel={() => setDrag(null)}>
-          {(on || waiting) && (b.shape === 'round' ? <ellipse className="halo" cx={box.w / 2} cy={box.h / 2} rx={box.w / 2 + 12} ry={box.h / 2 + 12} /> : <rect className="halo" x="-12" y="-12" width={box.w + 24} height={box.h + 24} rx="14" />)}
+          {(on || waiting) && (b.shape === 'round' ? <ellipse className="halo" cx={box.w / 2} cy={box.h / 2} rx={box.w / 2 + 12} ry={box.h / 2 + 12} /> : <rect className="halo" x="-12" y="-12" width={box.w + 24} height={box.h + 24} />)}
           <BedShape id={id} w={box.w} h={box.h} bed={b} />
           {mine.map(({ plant: p, r, stage }) => {
             const crop = cropOf(p.crop), at = spotAt(p), x = (b.rotated ? at.across : at.along) * 100, y = (b.rotated ? at.along : at.across) * 100
