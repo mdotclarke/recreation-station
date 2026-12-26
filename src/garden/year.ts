@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { addDays, today } from '../lib/dates'
 import type { Crop } from './crops'
-import { lasting } from './crops'
 import { forecast, harvestMonths, harvestsBetween, nextWindow, type Forecast, type Planted, type Window } from './forecast'
 import { CROPS, cropOf } from './plants'
 import type { GardenSettings, GardenStore, Plant } from './types'
@@ -113,26 +112,4 @@ function runsOf(list: Row[], counts: number[], months: number[], settings: Garde
   })
   for (const r of runs) r.plants = suggest(r.slots).plants
   return runs
-}
-
-export type Job = { date: string; kind: 'Sow indoors' | 'Sow' | 'Plant' | 'Feed' | 'Harvest' | 'Clear'; text: string; batch: Batch }
-/** Everything the beds need until a date, in order. */
-export function jobsOf(batches: Batch[], from: string, until: string): Job[] {
-  return batches.flatMap(batch => {
-    const { forecast: f, first: p } = batch, crop = cropOf(p.crop), out: Job[] = []
-    const add = (date: string | null, kind: Job['kind'], text: string) => { if (date && date >= from && date <= until) out.push({ date, kind, text, batch }) }
-    if (p.method === 'plant' && crop.nursery) add(addDays(p.planted_on, -crop.nursery), 'Sow indoors', `To plant out about ${crop.nursery} days later`)
-    add(p.planted_on, p.method === 'seed' ? 'Sow' : 'Plant', p.method === 'seed' ? 'Straight into the bed' : crop.prepare)
-    for (const feed of f.feeds) {
-      // A repeating feed is listed once a month, so it doesn't bury everything else.
-      let month = ''
-      for (let d = feed.date, i = 0; i < 60 && (i === 0 || (f.pickingEnds && d <= f.pickingEnds)); d = addDays(d, feed.every ?? 0), i++) {
-        if (d.slice(0, 7) !== month && d >= from) { month = d.slice(0, 7); add(d, 'Feed', feed.what + (feed.every ? `, every ${feed.every === 7 ? 'week' : `${feed.every / 7} weeks`} while it crops` : '')) }
-        if (!feed.every) break
-      }
-    }
-    add(f.from, 'Harvest', `Ready from about now. ${crop.ready}`)
-    if (!lasting(crop) && f.pickingEnds) add(f.pickingEnds, 'Clear', 'Picking is about over, so its place is free for the next crop')
-    return out
-  }).sort((a, b) => a.date.localeCompare(b.date))
 }

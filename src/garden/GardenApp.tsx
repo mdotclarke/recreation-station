@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { parse, today } from '../lib/dates'
+import { Calendar } from './Calendar'
 import { Catalogue, NO_FILTERS, type Filters } from './Catalogue'
 import { FORAGE, monthsOf, photosOf, photoUrl, seasonLength } from './forage'
 import { Forage } from './Forage'
 import { GardenPlanner } from './GardenPlanner'
 import { HarvestYear } from './HarvestYear'
-import { Season } from './Season'
 import type { GardenStore } from './types'
-import { useGardenYear, type Batch } from './year'
+import { SampleNote } from './SampleNote'
+import { useGardenYear, type Batch, type GardenYear } from './year'
 
 export type Tab = { id: string; label: string; content: ReactNode }
 
@@ -38,31 +39,35 @@ export function GardenApp({ store, canEdit, note, extra = [] }: { store: GardenS
   const showBatch = (b: Batch) => { setPlant(null); setPlanting(null); setBedId(b.first.bed_id); setOpenPlant(b.first.id); go('beds') }
 
   const tabs: Tab[] = [
-    { id: 'season', label: 'Season', content: <Season store={store} year={year} canEdit={canEdit} onPlanting={showBatch} onPlant={place} onWild={showWild} onBeds={() => go('beds')} /> },
+    { id: 'calendar', label: 'Calendar', content: <Calendar store={store} year={year} canEdit={canEdit} onPlanting={showBatch} onBeds={() => go('beds')} /> },
     { id: 'beds', label: 'Beds', content: <GardenPlanner store={store} year={year} canEdit={canEdit} planting={planting} onPlanting={setPlanting} bedId={bedId} onBed={setBedId} openPlant={openPlant} onOpenPlant={setOpenPlant} /> },
     { id: 'plants', label: 'Plants', content: <Catalogue store={store} year={year} canEdit={canEdit} filters={filters} setFilters={setFilters} open={plant} setOpen={setPlant} onPlant={place} onBatch={showBatch} onForage={showWild} /> },
-    { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} year={year} canEdit={canEdit} onCatalogue={showPlant} onPlant={place} onBatch={showBatch} onBeds={() => go('beds')} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
+    { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} year={year} onBatch={showBatch} onBeds={() => go('beds')} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
     { id: 'forage', label: 'Wild', content: <Forage open={wild} setOpen={setWild} onCatalogue={showPlant} /> },
     ...extra,
   ]
   const tab = tabs.find(t => t.id === at) ?? tabs[0]
   const waiting = store.loading && tab.id !== 'forage'
   return <>
-    <header className="wild-head"><h1>Jardin Sauvage</h1><InSeason onOpen={showWild} /></header>
+    <header className="wild-head"><h1>Jardin Sauvage</h1><Pictures year={year} onPlanting={showBatch} onWild={showWild} /></header>
     <nav className="tabs" aria-label="Garden pages">{tabs.map(t =>
       <a key={t.id} href={`#${t.id}`} className={t === tab ? 'on' : ''} aria-current={t === tab ? 'page' : undefined}
         onClick={e => { e.preventDefault(); go(t.id) }}>{t.label}</a>)}</nav>
     {note}
+    {canEdit && <SampleNote store={store} />}
     {waiting ? <section className="card"><div className="empty">Loading the garden…</div></section> : tab.content}
     <Meadow />
   </>
 }
 
-/** Photos of what is in season outside, so the top of the page changes through the year. */
-function InSeason({ onOpen }: { onOpen: (key: string) => void }) {
+/** Photos of what grows in the beds. Until there is something, wild plants in season stand in. */
+function Pictures({ year, onPlanting, onWild }: { year: GardenYear; onPlanting: (b: Batch) => void; onWild: (key: string) => void }) {
   const month = parse(today()).getMonth()
-  const list = FORAGE.filter(f => monthsOf(f.season).has(month) && photosOf(f.key).length).sort((a, b) => seasonLength(a) - seasonLength(b)).slice(0, 6)
-  return <div className="in-season" aria-label="In season now">{list.map(f => <button key={f.key} onClick={() => onOpen(f.key)} aria-label={`${f.name}, in season now`} title={f.name}><img src={photoUrl(photosOf(f.key)[0])} alt="" /></button>)}</div>
+  const mine = year.rows.flatMap(r => { const p = photosOf(r.crop.key)[0]; return p ? [{ key: r.key, name: r.name, photo: p, open: () => onPlanting(r.batches[0]) }] : [] })
+  const wild = FORAGE.filter(f => monthsOf(f.season).has(month) && photosOf(f.key).length).sort((a, b) => seasonLength(a) - seasonLength(b))
+    .map(f => ({ key: f.key, name: `${f.name}, in season now`, photo: photosOf(f.key)[0], open: () => onWild(f.key) }))
+  return <div className="in-season" aria-label={mine.length ? 'In your beds' : 'In season in the wild'}>{(mine.length ? mine : wild).slice(0, 6).map(f =>
+    <button key={f.key} onClick={f.open} aria-label={f.name} title={f.name}><img src={photoUrl(f.photo)} alt="" /></button>)}</div>
 }
 
 /** The meadow at the foot of every page: fennel, poppy, wild garlic, nettle and a parasol mushroom. */

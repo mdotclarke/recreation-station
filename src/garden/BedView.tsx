@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { fmt, MONTHS, today } from '../lib/dates'
 import { BedShape, GroundDefs } from './BedShape'
-import { goodFor, neighbours } from './companions'
+import { neighbours } from './companions'
 import { Choice } from './controls'
 import { CropPicker } from './CropPicker'
 import { lasting } from './crops'
@@ -13,10 +13,11 @@ import { PlantDetails } from './PlantDetails'
 import { draftError, draftRow, newDraft, PlantFields, type Draft } from './PlantFields'
 import { PlantPic } from './PlantPic'
 import { cropOf } from './plants'
+import { Timeline } from './Timeline'
 import { PlantTop, TopDefs, turnOf } from './PlantTop'
 import { pointIn, useWidth, type Look } from './svg'
 import { spotAt, type GardenStore, type MeasuredBed, type Plant } from './types'
-import { comingMonths, ENOUGH, pickingSlots, plantName, type GardenYear } from './year'
+import { batchesOf, ENOUGH, pickingSlots, plantName, type GardenYear } from './year'
 
 const PAD = 26
 const spotId = (s: Spot) => `${s.col},${s.row}`
@@ -61,6 +62,7 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
   const planned = useMemo(() => d ? arrange(pattern, crop, area, size, Number(ease), growing) : [], [d?.crop, pattern, area, size, ease, store.plants]) // eslint-disable-line react-hooks/exhaustive-deps
   const spots = [...planned.filter(s => !dropped.has(spotId(s))), ...added]
   const f = d?.planted_on ? forecast(draftRow(d), store.settings) : null
+  const preview = d?.planted_on ? batchesOf([{ ...draftRow(d), id: 'draft', bed_id: bed.id, col: 0, row: 0, finished_on: null }], store.settings, year.now)[0] : null
   const picking = d?.planted_on ? pickingSlots(draftRow(d), store.settings, year.start, year.now) : null
   const fills = picking ? [...picking.fresh].filter(i => year.counts[i] < ENOUGH).sort((a, b) => a - b) : []
   const close = d ? crowding(spots, crop, growing) : []
@@ -107,13 +109,9 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
   }
   const open = openId ? year.batches.find(b => b.plants.some(p => p.id === openId)) : undefined
   const months = new Set([...year.byBed.get(bed.id) ?? []].map(i => year.months[i]))
-  const run = year.runs.find(r => !r.later && r.plants.length)
   // Companions count when they would grow within about a metre.
   const nearby = d ? growing.filter(p => spots.some(s => Math.hypot(s.col - p.col, s.row - p.row) * 30 <= 110)).map(p => p.crop) : []
   const beside = d ? neighbours(d.crop, nearby) : []
-  const thin = new Set(year.counts.flatMap((n, i) => n < ENOUGH ? [i] : []))
-  const zone = Number.parseInt(store.settings.zone)
-  const mates = useMemo(() => goodFor(growing.map(p => p.crop), zone).slice(0, 5), [store.plants, bed.id, zone]) // eslint-disable-line react-hooks/exhaustive-deps
   const clashes = useMemo(() => {
     const out = new Map<string, { a: Plant; pair: ReturnType<typeof neighbours>[number] }>()
     for (const a of growing) for (const b of growing) if (a.crop < b.crop && Math.hypot(a.col - b.col, a.row - b.row) * 30 <= 110) {
@@ -141,9 +139,7 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
           <p className="muted small">{pattern === 'hand' ? 'Tap the soil to add a plant. Tap one again to take it out.' : 'Drag the corners to plant part of the bed. Tap to add or take out single plants.'}</p></div>
       </div> : canEdit && <div className="bed-bar">
         <button className="btn primary" onClick={() => setChoosing(true)}>Plant something</button>
-        <span className="muted small">{moving ? 'Drag a plant to its new place.' : growing.length ? 'Tap a plant for its forecast and feeding.' : 'Nothing is growing here yet.'}</span></div>}
-      {!d && !growing.length && canEdit && run && <div className="toggles suggest"><span className="small">To fill {list(run.slots.map(i => MONTHS[year.months[i]]))}:</span>{run.plants.slice(0, 5).map(c =>
-        <button key={c.key} className="toggle" onClick={() => start(c.key)}><PlantPic crop={c} size={26} />{c.name}</button>)}</div>}
+        <span className="muted small">{moving ? 'Drag a plant to its new place.' : growing.length ? 'Tap a plant for its forecast and care.' : 'Nothing is growing here yet.'}</span></div>}
 
       <div className="bed-scroll" ref={wrap}>
         <svg ref={svg} className={`bed ${d ? 'placing' : ''} ${moving ? 'moving' : ''}`} viewBox={`${-PAD} ${-PAD} ${vw} ${vh}`} width={vw * px} height={vh * px} role="group" aria-label={bed.name}>
@@ -190,6 +186,7 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
           {fills.length > 0 && <span className="small">Helps fill {list(fills.map(i => MONTHS[year.months[i]]))}, when the beds have little to pick.</span>}</div>}
         {f?.warnings.map(w => <p key={w} className="small warn">{w}</p>)}
         {f && !f.warnings.length && d.crop !== 'other' && !inWindow(crop, draftRow(d), store.settings) && <p className="small warn">Outside the best dates for zone {store.settings.zone}.</p>}
+        {preview && <details className="fold adds"><summary>What this adds to your calendar</summary><Timeline batch={preview} settings={store.settings} now={year.now} /></details>}
         {beside.length > 0 && <ul className="plain pairs">{beside.map(p => <li key={p.crop.key} className={p.good ? 'yes' : 'no'}><PlantPic crop={p.crop} size={36} /><span><strong>{p.good ? 'Good beside' : 'Careful beside'} {p.crop.name.toLowerCase()}</strong><Why p={p} /></span></li>)}</ul>}
         {close.length > 0 && <p className="small warn">Close to {names(close).toLowerCase()}, so they may crowd each other.</p>}
         {before.length > 0 && <p className="small warn">{names(before)} from the same family ({crop.family.toLowerCase()}) grew in this bed recently. Another bed lowers the risk of disease.</p>}
@@ -210,12 +207,7 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
             <span className={`stage ${st}`}>{st === 'ready' ? 'Ready to pick' : st === 'over' && !lasting(c) ? 'Picking over' : fc.from ? `Harvest from ${fmt(fc.from)}` : 'Won\'t ripen'}</span>
           </button></li>
         })}</ul>
-        {clashes.length > 0 && <><h4>Worth a second look</h4><ul className="plain pairs">{clashes.map(({ a, pair }) => <li key={a.crop + pair.crop.key} className="no"><PlantPic crop={pair.crop} size={40} /><span><strong>{plantName(a)} beside {pair.crop.name.toLowerCase()}</strong><Why p={pair} /></span></li>)}</ul></>}
-        {canEdit && mates.length > 0 && <><h4>Goes well with what's here</h4><ul className="plain pairs">{mates.map(p => {
-          const helps = [...comingMonths(p.crop, store.settings, year.now)].filter(i => thin.has(i)).sort((x, y) => x - y).map(i => MONTHS[year.months[i]])
-          return <li key={p.crop.key}><PlantPic crop={p.crop} size={44} /><span><strong>{p.crop.name}</strong><Why p={p} />{helps.length > 0 && <span className="small up-text">Also gives you something to pick in {list(helps)}.</span>}</span>
-            <button className="btn small" onClick={() => start(p.crop.key)}>Plant</button></li>
-        })}</ul></>}</>}
+        {clashes.length > 0 && <><h4>Worth a second look</h4><ul className="plain pairs">{clashes.map(({ a, pair }) => <li key={a.crop + pair.crop.key} className="no"><PlantPic crop={pair.crop} size={40} /><span><strong>{plantName(a)} beside {pair.crop.name.toLowerCase()}</strong><Why p={pair} /></span></li>)}</ul></>}</>}
 
       {choosing && <CropPicker store={store} year={year} bed={growing.map(p => p.crop)} title={`What will grow in ${bed.name}?`} onClose={() => setChoosing(false)} onPick={k => { setChoosing(false); if (d) { setD({ ...newDraft(k, store.settings) }); fresh() } else start(k) }} />}
       {open && openId && <PlantDetails batch={open} id={openId} bed={bed} store={store} canEdit={canEdit} onClose={() => onOpen(null)} onMove={() => { setMoving(true); onOpen(null) }} onPlant={canEdit ? key => { onOpen(null); start(key) } : undefined} />}

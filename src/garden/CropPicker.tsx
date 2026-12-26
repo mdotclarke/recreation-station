@@ -9,7 +9,7 @@ import { CROPS } from './plants'
 import type { GardenStore } from './types'
 import type { GardenYear } from './year'
 
-/** Choose what to plant. Crops that fill thin harvest months come first, then the ones saved in the catalogue. */
+/** Choose what to plant. What suits the bed comes first, then saved plants and ones that fill thin months. */
 export function CropPicker({ store, year, title, bed = [], onPick, onClose }: { store: GardenStore; year: GardenYear; title: string; bed?: string[]; onPick: (key: string) => void; onClose: () => void }) {
   const [find, setFind] = useState('')
   const q = find.trim().toLowerCase()
@@ -23,9 +23,9 @@ export function CropPicker({ store, year, title, bed = [], onPick, onClose }: { 
     <input className="search" type="search" placeholder="Find a plant" aria-label="Find a plant" value={find} onChange={e => setFind(e.target.value)} />
     <p className="muted small">Dates show when each one can go outside in zone {store.settings.zone}.</p>
     {q ? grid([...beds.filter(c => `${c.name} ${c.fr} ${c.latin}`.toLowerCase().includes(q)), OTHER]) : <>
-      {run && <><h4>To fill {run.slots.map(i => MONTHS[year.months[i]]).join(', ')}</h4>{grid(run.plants)}</>}
       {mates.length > 0 && <><h4>Good beside what's in this bed</h4>{grid(mates)}</>}
       {saved.length > 0 && <><h4>Your saved plants</h4>{grid(saved)}</>}
+      {run && <><h4>For thin months: {run.slots.map(i => MONTHS[year.months[i]]).join(', ')}</h4>{grid(run.plants)}</>}
       <h4>Everything</h4>{grid([...beds, OTHER])}</>}
   </Modal>
 }

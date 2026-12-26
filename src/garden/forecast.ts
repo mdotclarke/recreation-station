@@ -34,6 +34,23 @@ function reach(crop: Crop, from: string, need: number, offset: number): string |
   return null
 }
 
+const short = (d: string) => parse(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+
+/** For frost-tender crops that go in before the frosts are over: the average last frost they have to get past. */
+export function tooEarly(p: Planted, s: GardenSettings): string | null {
+  const crop = cropOf(p.crop), year = Number(p.planted_on.slice(0, 4))
+  if (!crop.tender) return null
+  const last = `${p.planted_on > `${year}-${s.first_frost}` ? year + 1 : year}-${s.last_frost}`
+  // Tubers go in below the soil and take 3 to 4 weeks to show, so they can start earlier.
+  return p.planted_on < (crop.key === 'potato' ? addDays(last, -28) : last) ? last : null
+}
+
+/** The date by which a planting is this far (0 to 1) on its way to first harvest. */
+export function dateAt(p: Planted, s: GardenSettings, from: string, at: number): string {
+  const crop = cropOf(p.crop), even = addDays(p.planted_on, Math.round(daysBetween(p.planted_on, from) * at))
+  return crop.season ? even : reach(crop, p.planted_on, growingDays(crop, p.method, p.packet_days)[0] * at, zoneOf(s.zone).offset) ?? even
+}
+
 const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 864e5)
 
 export function growingDays(crop: Crop, method: Method, packetDays: number | null): [number, number] {
@@ -43,6 +60,9 @@ export function growingDays(crop: Crop, method: Method, packetDays: number | nul
 }
 
 export type Window = { from: string; to: string }
+
+/** Moves a date written for zone 8a to this zone: spring comes about 5 days later for each °C cooler. */
+export const zoneShift = (s: GardenSettings) => Math.round((zoneOf('8a').offset - zoneOf(s.zone).offset) * 5)
 
 /** This crop's yearly harvest season that starts in the given year, moved for how warm the zone is. */
 function seasonIn(crop: Crop, year: number, offset: number): Window {
@@ -107,13 +127,12 @@ export function forecast(p: Planted, s: GardenSettings, now = today()): Forecast
 
   let pickingEnds = to && (crop.season ? to : addDays(to, crop.picking * 7))
   if (crop.tender) {
-    const lastFrost = `${year}-${s.last_frost}`
     let firstFrost = `${year}-${s.first_frost}`
     if (firstFrost <= p.planted_on) firstFrost = `${year + 1}-${s.first_frost}`
-    // Tubers go in below the soil and take 3 to 4 weeks to show, so they can start earlier.
-    const safeFrom = crop.key === 'potato' ? addDays(lastFrost, -28) : lastFrost
-    if (p.planted_on < safeFrom) warnings.push('Frost risk: this goes in before the average last frost, so it needs a tunnel or fleece.')
-    else if (p.planted_on > `${year}-${s.first_frost}`) warnings.push('Frost risk: this goes in after the average first autumn frost.')
+    const early = tooEarly(p, s)
+    if (early) warnings.push(crop.key === 'potato'
+      ? `Too early: the shoots can be up before the last frost, around ${short(early)}, and seed potatoes can rot in cold, wet soil. Waiting is safer. If it goes in now, keep the shoots covered.`
+      : `Too early: frost is likely until around ${short(early)}, and it kills this plant. Wait, or grow it under a tunnel or fleece until then.`)
     if (!from || from > firstFrost) {
       from = to = null
       warnings.push('Unlikely to be ready before the first autumn frost. Plant earlier or choose a faster variety.')
@@ -124,13 +143,9 @@ export function forecast(p: Planted, s: GardenSettings, now = today()): Forecast
 
   if (crop.hardy && Number.parseInt(s.zone) < crop.hardy) warnings.push(`Winter here can be too cold for it. It is hardy to zone ${crop.hardy}.`)
 
-  const span = from ? daysBetween(p.planted_on, from) : 0
-  const feeds = from ? crop.feeds.map(f => {
-    let date = addDays(p.planted_on, Math.round(span * f.at))
-    if (yearly) date = addDays(from!, -Math.round((1 - f.at) * 90))
-    else if (!crop.season) date = reach(crop, p.planted_on, growingDays(crop, p.method, p.packet_days)[0] * f.at, offset) ?? date
-    return { when: f.when, what: f.what, every: f.every, date }
-  }) : []
+  const feeds = from ? crop.feeds.map(f => ({
+    when: f.when, what: f.what, every: f.every, date: yearly ? addDays(from!, -Math.round((1 - f.at) * 90)) : dateAt(p, s, from!, f.at),
+  })) : []
   return { from, to, pickingEnds, feeds, warnings }
 }
 

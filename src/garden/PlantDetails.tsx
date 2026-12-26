@@ -7,6 +7,7 @@ import { perSpot } from './layout'
 import { Neighbours } from './Neighbours'
 import { draftError, draftRow, PlantFields, type Draft } from './PlantFields'
 import { PlantPic } from './PlantPic'
+import { Timeline } from './Timeline'
 import type { GardenStore, MeasuredBed } from './types'
 import { plantName, type Batch } from './year'
 
@@ -58,19 +59,15 @@ export function PlantDetails({ batch, id, bed, store, canEdit, onClose, onMove, 
             {f.warnings.map(w => <p key={w} className="small warn">{w}</p>)}
             <p className="small"><strong>Ready when:</strong> {crop.ready}</p>
 
-            <h4>Feeding</h4>
-            <p><span className="tag green demand">{DEMAND[crop.demand]}</span> Soil pH {crop.ph[0]} to {crop.ph[1]}{crop.nitrogen && `. Uses about ${crop.nitrogen} g of nitrogen per m² over the season, including what the soil supplies`}.</p>
-            <ol className="feeds">
-              <li><span>Before {fmt(p.planted_on)}</span><div>{crop.prepare}</div></li>
-              {f.feeds.map((x, i) => <li key={i} className={!x.every && x.date < now ? 'past' : ''}><span>About {fmt(x.date)}</span>
-                <div><strong>{x.what}</strong><div className="muted small">{x.when}{x.every && `, then every ${x.every === 7 ? 'week' : `${x.every / 7} weeks`} while it crops`}</div></div></li>)}
-            </ol>
+            <h4>Its calendar</h4>
+            <Timeline batch={batch} settings={store.settings} now={now} />
+            <h4>Soil and feeding</h4>
+            <p className="small"><span className="tag green demand">{DEMAND[crop.demand]}</span> Soil pH {crop.ph[0]} to {crop.ph[1]}{crop.nitrogen && `. Uses about ${crop.nitrogen} g of nitrogen per m² over the season, including what the soil supplies`}.</p>
             {!crop.feeds.length && <p className="small">No extra feeding needed.</p>}
             {crop.avoid && <p className="small"><strong>Avoid:</strong> {crop.avoid}</p>}
 
             <Neighbours crop={crop} near={store.plants.filter(x => x.bed_id === bed.id && !x.finished_on).map(x => x.crop)} onPick={onPlant} />
 
-            <h4>Water</h4><p className="small">{crop.water}</p>
             {p.notes && <><h4>Notes</h4><p className="small doc-body">{p.notes}</p></>}
             <p className="muted small basis">{crop.season && !p.packet_days ? `The harvest window is the usual season for this crop, adjusted for zone ${store.settings.zone}.`
               : `Based on ${lo} to ${hi} good growing days${p.packet_days ? ' from your packet' : ''}, slowed for cooler months in zone ${store.settings.zone}.`} Feeding is general guidance. A soil test comes first.</p>

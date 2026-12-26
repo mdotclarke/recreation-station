@@ -76,7 +76,7 @@ npm run dev                  # opens http://localhost:5173
 
 ### Jardin Sauvage on its own
 
-`npm run build:planner` builds just the garden app (season jobs, beds, plant catalogue, harvest year
+`npm run build:planner` builds just the garden app (calendar, beds, plant catalogue, harvest year
 and wild plant guide) into `dist-planner/`, with sample beds and no sign-in or database. It is the version used to try
 it out before the full site is online.
 
