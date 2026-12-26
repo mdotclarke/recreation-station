@@ -52,7 +52,7 @@ export function GardenApp({ store: saved, canEdit, note, weather, extra = [] }: 
 
   const tabs: Tab[] = [
     { id: 'calendar', label: 'Calendar', content: <Calendar store={store} year={year} canEdit={canEdit} weather={weather} onPlanting={showBatch} onBeds={() => go('beds')} /> },
-    { id: 'beds', label: 'Beds', content: <GardenPlanner store={store} year={year} canEdit={canEdit} planting={planting} onPlanting={setPlanting} bedId={bedId} onBed={setBedId} openPlant={openPlant} onOpenPlant={setOpenPlant} /> },
+    { id: 'beds', label: 'Beds', content: <GardenPlanner store={store} year={year} canEdit={canEdit} planting={planting} onPlanting={setPlanting} bedId={bedId} onBed={setBedId} openPlant={openPlant} onOpenPlant={setOpenPlant} onForage={showWild} /> },
     { id: 'plants', label: 'Plants', content: <Catalogue store={store} year={year} canEdit={canEdit} filters={filters} setFilters={setFilters} open={plant} setOpen={setPlant} onPlant={place} onBatch={showBatch} onForage={showWild} /> },
     { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} year={year} canEdit={canEdit} onBatch={showBatch} onBeds={() => go('beds')} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
     { id: 'rotation', label: 'Rotation', content: <RotationPlan store={store} year={year} canEdit={canEdit} onBeds={() => go('beds')} /> },

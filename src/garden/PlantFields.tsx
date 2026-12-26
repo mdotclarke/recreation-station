@@ -1,7 +1,7 @@
 import { Field } from '../components/ui'
 import { addDays, fmt, today } from '../lib/dates'
 import { canStart, lasting, type Method } from './crops'
-import { nextWindow } from './forecast'
+import { goesIn, nextWindow, type Window } from './forecast'
 import { cropOf } from './plants'
 import type { GardenSettings } from './types'
 
@@ -22,9 +22,11 @@ export function bestDate(crop: string, method: Method, packet: number | null, s:
   const w = crop === 'other' && !packet ? null : nextWindow(cropOf(crop), method, packet, s, today())
   return w && (w.from > today() ? w.from : today())
 }
-export const newDraft = (crop: string, s: GardenSettings): Draft => {
-  const method = cropOf(crop).from
-  return { crop, method, variety: '', planted_on: bestDate(crop, method, null, s) ?? today(), packet: '', notes: '' }
+/** `within` is a month chosen on the plan: the planting then goes in that month, on its first good day. */
+export const newDraft = (crop: string, s: GardenSettings, within: Window | null = null): Draft => {
+  const method = cropOf(crop).from, good = within && crop !== 'other' ? goesIn(cropOf(crop), s, within) : null
+  const chosen = within && [within.from, good?.from ?? '', today()].sort().at(-1)!
+  return { crop, method, variety: '', planted_on: chosen ?? bestDate(crop, method, null, s) ?? today(), packet: '', notes: '' }
 }
 
 /** The planting date, with the best dates beside it, and the details most people can leave alone. */

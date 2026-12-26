@@ -1,29 +1,34 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Bed } from '../lib/types'
-import { fmt, MONTHS } from '../lib/dates'
-import { BedView } from './BedView'
+import { MONTHS } from '../lib/dates'
+import { BedView, type Dropped } from './BedView'
+import { monthAt } from './care'
+import { PlantSheet } from './Catalogue'
 import { Stepper } from './controls'
 import { FEATURES, featureName } from './FeatureShape'
 import { BedEditor, SettingsEditor } from './editors'
 import { fitBeds, LAYOUTS, nextName, plotOf, type Fitted, type LayoutId } from './gardenLayouts'
 import { GardenPlan } from './GardenPlan'
 import { LayoutPicker } from './LayoutPicker'
+import { harvestMonths } from './forecast'
 import { PlantPic } from './PlantPic'
+import { PlantTray, type Carried } from './PlantTray'
 import { cropOf } from './plants'
 import { looksOn } from './svg'
 import { bedSun, shady } from './sun'
 import { footprint, isMeasured, roomFor, type Feature, type FeatureKind, type GardenStore, type Plant } from './types'
-import { batchesOf, type GardenYear } from './year'
+import { batchesOf, plantName, type GardenYear } from './year'
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedId, onBed, openPlant, onOpenPlant }: {
+export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedId, onBed, openPlant, onOpenPlant, onForage }: {
   store: GardenStore; year: GardenYear; canEdit: boolean
   /** A plant chosen on another page, waiting for its place. */
   planting: string | null; onPlanting: (key: string | null) => void
-  bedId: string | null; onBed: (id: string) => void; openPlant: string | null; onOpenPlant: (id: string | null) => void
+  bedId: string | null; onBed: (id: string) => void; openPlant: string | null; onOpenPlant: (id: string | null) => void; onForage: (key: string) => void
 }) {
+  const { beds, plants, settings, features } = store
   const [editBed, setEditBed] = useState<Bed | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mode, setMode] = useState<'view' | 'edit' | 'layout'>('view')
@@ -35,14 +40,20 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   const [error, setError] = useState<string | null>(null)
   /** Months ahead to look at, or null for everything that is planted or planned. */
   const [ahead, setAhead] = useState<number | null>(null)
-  const below = useRef<HTMLDivElement>(null)
-  const { beds, plants, settings, features } = store
+  const [carried, setCarried] = useState<Carried & { over: string | null } | null>(null)
+  const [dropped, setDropped] = useState<Dropped | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
+  const [drafting, setDrafting] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
+  /** Is one bed open, in the place of the whole garden? */
+  const [close, setClose] = useState(() => !!openPlant || (!!planting && beds.filter(isMeasured).length === 1))
   const plot = space ?? plotOf(settings, beds)
   const measured = beds.filter(isMeasured), unmeasured = beds.filter(b => !isMeasured(b))
   const shown = trial ? trial.fitted.beds.filter(isMeasured) : measured
   const bed = measured.find(b => b.id === bedId) ?? measured[0]
   const [y, m] = year.start.split('-').map(Number)
   const date = ahead === null ? year.now : ahead === 0 ? year.now : `${y + Math.floor((m - 1 + ahead) / 12)}-${String((m - 1 + ahead) % 12 + 1).padStart(2, '0')}-15`
+  const within = useMemo(() => ahead === null ? null : monthAt(year.start, ahead), [ahead, year.start])
   const shadeFor = useMemo(() => ({ month: ahead === null ? 5 : year.months[ahead], settings }), [ahead, year.months, settings])
   const looks = useMemo(() => looksOn(ahead ? batchesOf(plants, settings, date) : year.batches, date, ahead === null), [ahead, plants, settings, date, year])
 
@@ -94,8 +105,22 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
     if (await keepFeature({ id, kind, name: null, x_m: r(at.x), y_m: r(at.y), w_m: w, h_m: h, tall_m: k.tall }, id)) setFeatureId(id)
   }
   const choose = (id: string) => {
-    setFeatureId(null); onBed(id); onOpenPlant(null)
-    if (mode === 'view') setTimeout(() => below.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30)
+    setFeatureId(null); onBed(id); onOpenPlant(null); setHint(null)
+    if (mode === 'view') setClose(true)
+  }
+  const pick = (key: string) => {
+    setHint(null); onPlanting(key)
+    if (measured.length === 1) { onBed(measured[0].id); setClose(true) }
+  }
+  /** The bed under a point on the screen. */
+  const bedAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('[data-bed]')?.getAttribute('data-bed') ?? null
+  const drop = (c: Carried) => {
+    const id = bedAt(c.x, c.y)
+    if (!id) { setHint(measured.length ? 'Let go of the plant over a bed to put it there.' : 'Add a bed first, then drag a plant onto it.'); return }
+    setHint(null)
+    // On an open bed the plant goes right where it lands. On the whole garden it fills the free part of that bed.
+    if (close) setDropped({ ...c, n: (dropped?.n ?? 0) + 1 })
+    else { setDropped(null); onBed(id); onPlanting(c.key); setClose(true) }
   }
   const keepSpace = async () => {
     if (!space) return true
@@ -119,8 +144,16 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   const casts = shady(features).length > 0
   const inWay = measured.flatMap(b => { const g = footprint(b); return features.filter(f => f.x_m + 0.05 < b.x_m + g.w && f.x_m + f.w_m > b.x_m + 0.05 && f.y_m + 0.05 < b.y_m + g.h && f.y_m + f.h_m > b.y_m + 0.05 && f.kind !== 'tree').map(f => `${b.name} and the ${featureName(f).toLowerCase()}`) })
   return <>
-    {planting && <div className="notice planting"><PlantPic crop={cropOf(planting)} size={36} /><span>{bed ? <>Placing <strong>{cropOf(planting).name.toLowerCase()}</strong> in {bed.name}. Tap another bed to use that one.</> : 'Add a bed first, then place your plant.'}</span>
+    <div className={`bench ${canEdit && mode === 'view' ? '' : 'solo'}`}>
+    {canEdit && mode === 'view' && <PlantTray store={store} year={year} bed={close && bed ? plants.filter(p => p.bed_id === bed.id && !p.finished_on).map(p => p.crop) : null} within={within} held={planting}
+      folded={drafting} onPick={pick} onCarry={c => setCarried(c && { ...c, over: bedAt(c.x, c.y) })} onDrop={drop} onInfo={setInfo} />}
+    <div className="bench-main">
+    {planting && !(close && bed) && <div className="notice planting"><PlantPic crop={cropOf(planting)} size={36} /><span>{measured.length ? <>Now tap the bed for your <strong>{cropOf(planting).name.toLowerCase()}</strong>.</> : 'Add a bed first, then place your plant.'}</span>
       <button className="btn small" onClick={() => onPlanting(null)}>Cancel</button></div>}
+    {hint && <p className="notice small" role="status">{hint}</p>}
+    {close && bed && mode === 'view' ? <BedView key={bed.id} bed={bed} store={store} year={year} sun={casts ? bedSun(bed, features, settings) : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
+      openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} dropped={dropped} within={within} onDrafting={setDrafting} nav={<div className="bed-nav"><button className="btn small" onClick={() => { setClose(false); setDropped(null); onPlanting(null); onOpenPlant(null) }}>← Whole garden</button>
+        {measured.length > 1 && <div className="bed-tabs" role="group" aria-label="Beds">{measured.map(b => <button key={b.id} className={b.id === bed.id ? 'on' : ''} aria-pressed={b.id === bed.id} onClick={() => { setDropped(null); onPlanting(null); choose(b.id) }}>{b.name}</button>)}</div>}</div>} /> :
     <section className="card plan-card">
       <div className="card-head"><div><h2>Garden plan</h2><span className="muted small">{measured.length} {measured.length === 1 ? 'bed' : 'beds'} in {plot.w} × {plot.h} m</span></div>
         <div className="row-gap">
@@ -138,7 +171,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
         <button className={ahead === null ? 'on' : ''} aria-pressed={ahead === null} onClick={() => setAhead(null)}>All plans</button>
         {year.months.map((mo, i) => <button key={i} className={ahead === i ? 'on' : ''} aria-pressed={ahead === i} onClick={() => setAhead(i)}>{i === 0 ? 'Now' : MONTHS[mo]}</button>)}</div>}
 
-      <GardenPlan plot={plot} beds={shown} looks={tried} selected={trial ? undefined : bed?.id} onSelect={choose} editing={mode === 'edit'} onChange={change}
+      <GardenPlan plot={plot} beds={shown} looks={tried} selected={trial ? undefined : bed?.id} onSelect={choose} editing={mode === 'edit'} onChange={change} waiting={mode === 'view' && (!!planting || !!carried)} over={carried?.over}
         room={id => roomFor(plants.filter(p => p.bed_id === id))} features={features} feature={featureId} onFeature={setFeatureId} onFeatureChange={changeFeature} shade={shade && casts && mode !== 'layout' ? shadeFor : null} />
       {casts && mode !== 'layout' && <div className="shade-bar"><button className={`toggle ${shade ? 'on' : ''}`} aria-pressed={shade} onClick={() => setShade(!shade)}>Show shade</button>
         {shade && <span className="legend small"><span><i className="sun-key dim" /> 3 to 6 hours of sun</span><span><i className="sun-key dark" /> Under 3 hours</span><span>In {FULL_MONTHS[shadeFor.month]}, without hills around the garden</span></span>}</div>}
@@ -178,13 +211,15 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
       {error && <p className="form-error" role="alert">{error}</p>}
       {unmeasured.length > 0 && <p className="small muted unmeasured">Not measured yet: {unmeasured.map(b =>
         canEdit ? <button key={b.id} className="btn small" onClick={() => setEditBed(b)}>{b.name}</button> : <span key={b.id}> {b.name}</span>)}</p>}
-    </section>
+    </section>}
+    {!close && mode === 'view' && measured.length > 0 && <section className="card"><h3>In your beds</h3><ul className="plain bed-list">{measured.map(b => { const mine = year.batches.filter(x => x.first.bed_id === b.id), kinds = [...new Map(mine.map(x => [plantName(x.first), x.first.crop])).entries()]
+      return <li key={b.id}><button className="up-row" onClick={() => choose(b.id)}><span className="rot-pics">{kinds.slice(0, 5).map(([n, k]) => <PlantPic key={n} crop={cropOf(k)} size={38} />)}</span><span><strong>{b.name}</strong><span className="muted small up-text">{kinds.length ? kinds.map(([n], i) => i ? n.toLowerCase() : n).join(', ') : 'Empty'}</span></span></button></li> })}</ul></section>}
+    </div></div>
 
-    <div ref={below} className="below">{bed && mode !== 'layout' && <BedView key={bed.id} bed={bed} store={store} year={year} sun={casts ? bedSun(bed, features, settings) : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
-      openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} />}</div>
-    {ahead !== null && ahead > 0 && <p className="muted small">Showing the beds around {fmt(date, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>}
-
-    {editBed && <BedEditor bed={editBed} store={store} onClose={() => setEditBed(null)} onSaved={id => id && choose(id)} />}
+    {carried && <div className="carried" style={{ left: carried.x, top: carried.y }} aria-hidden="true"><PlantPic crop={cropOf(carried.key)} size={58} /></div>}
+    {info && <PlantSheet crop={cropOf(info)} batches={year.batches.filter(b => b.first.crop === info)} months={harvestMonths(cropOf(info), settings)} store={store} canEdit={canEdit} onClose={() => setInfo(null)} onPair={setInfo} onForage={() => onForage(info)}
+      onBatch={b => { setInfo(null); onBed(b.first.bed_id); setClose(true); onOpenPlant(b.first.id) }} onSave={async () => setError(await store.setPick(info, !store.picks.includes(info)))} onPlant={() => { const k = info; setInfo(null); pick(k) }} />}
+    {editBed && <BedEditor bed={editBed} store={store} onClose={() => setEditBed(null)} onSaved={id => id && onBed(id)} />}
     {settingsOpen && <SettingsEditor store={store} canEdit={canEdit} onClose={() => setSettingsOpen(false)} />}
   </>
 }

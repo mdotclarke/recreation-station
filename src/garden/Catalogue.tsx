@@ -74,7 +74,8 @@ export function Catalogue({ store, year, onBatch, canEdit, filters: f, setFilter
   </>
 }
 
-function PlantSheet({ batches, onBatch, onPair, crop, months, store, canEdit, onClose, onSave, onPlant, onForage }: {
+/** Everything about one plant, before it is planted. */
+export function PlantSheet({ batches, onBatch, onPair, crop, months, store, canEdit, onClose, onSave, onPlant, onForage }: {
   batches: Batch[]; onBatch: (b: Batch) => void; onPair: (key: string) => void
   crop: Crop; months: Set<number>; store: GardenStore; canEdit: boolean; onClose: () => void; onSave: () => void; onPlant: () => void; onForage: () => void
 }) {

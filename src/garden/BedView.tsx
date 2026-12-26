@@ -1,11 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { fmt, MONTHS, today } from '../lib/dates'
 import { BedShape, GroundDefs } from './BedShape'
 import { neighbours } from './companions'
-import { Choice } from './controls'
-import { CropPicker } from './CropPicker'
+import { Choice, Stepper } from './controls'
 import { lasting } from './crops'
-import { forecast, inWindow, stageOf } from './forecast'
+import { forecast, inWindow, stageOf, type Window } from './forecast'
 import { arrange, crowding, freeArea, insideBed, PATTERNS, perSpot, roomOf, spotOf, type Area, type Pattern, type Spot } from './layout'
 import { MonthStrip } from './MonthStrip'
 import { Why } from './Neighbours'
@@ -26,20 +25,28 @@ const long = { day: 'numeric', month: 'short', year: 'numeric' } as const
 const names = (l: Plant[]) => [...new Set(l.map(plantName))].join(', ')
 const list = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`
 
-/** One bed close up: choose a plant, its date and how it is laid out, or tap a plant for its details. */
-export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen }: {
+export type Dropped = { key: string; x: number; y: number; n: number }
+
+/** One bed close up: set the date and layout for the chosen plant, or tap a plant for its details. */
+export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen, dropped, within, nav, onDrafting }: {
   bed: MeasuredBed; store: GardenStore; year: GardenYear; looks: Look[]; canEdit: boolean; onEditBed: () => void
   /** Hours of direct sun at midsummer, once something on the plan casts shade. */
   sun: number | null
   openId: string | null; onOpen: (id: string | null) => void
   /** Chosen on another page and waiting for a place. */
   crop: string | null; onChosen: (key: string | null) => void
+  /** A plant let go over this bed, at a point on the screen. It goes in right there. */
+  dropped: Dropped | null
+  /** The month chosen on the plan, for the planting date. */
+  within: Window | null
+  /** The way back to the whole garden, and to the other beds. */
+  nav: ReactNode; onDrafting: (on: boolean) => void
 }) {
   const id = useId().replace(/\W/g, '')
   const svg = useRef<SVGSVGElement>(null)
+  const card = useRef<HTMLElement>(null)
   const [wrap, width] = useWidth<HTMLDivElement>()
   const [zoom, setZoom] = useState(1)
-  const [choosing, setChoosing] = useState(false)
   const [moving, setMoving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -53,17 +60,34 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
   const [ease, setEase] = useState<'0.8' | '1' | '1.25'>('1')
   const [area, setArea] = useState<Area>({ x: 0, y: 0, w: size.w, h: size.h })
   const [added, setAdded] = useState<Spot[]>([])
-  const [dropped, setDropped] = useState<Set<string>>(new Set())
-  const fresh = () => { setAdded([]); setDropped(new Set()) }
-  const start = (key: string) => { setD(newDraft(key, store.settings)); setArea(freeArea(size, growing)); setPattern('rows'); setEase('1'); fresh(); setMoving(false); setError(null) }
+  const [taken, setTaken] = useState<Set<string>>(new Set())
+  /** How many spots to fill, or null for as many as fit. */
+  const [count, setCount] = useState<number | null>(null)
+  const fresh = () => { setAdded([]); setTaken(new Set()); setCount(null) }
+  const start = (key: string, free = freeArea(size, growing)) => { setD(newDraft(key, store.settings, within)); setArea(free); setPattern('rows'); setEase('1'); fresh(); setMoving(false); setError(null); show() }
+  /** Brings the drawing back on screen when the settings or a long list have pushed it off. */
+  const show = () => requestAnimationFrame(() => {
+    const r = svg.current?.getBoundingClientRect()
+    if (r && (r.top < 60 || r.bottom > window.innerHeight - 140)) card.current?.scrollIntoView({ block: 'start' })
+  })
+  useEffect(() => { show() }, [])
   const stop = () => { setD(null); setError(null); onChosen(null) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (chosen) start(chosen) }, [chosen, bed.id])
+  useEffect(() => {
+    if (!chosen || chosen === d?.crop) return
+    const free = freeArea(size, growing); start(chosen, free)
+    // A long bed runs off a phone's screen, so bring the part being filled into sight.
+    requestAnimationFrame(() => { const box = svg.current?.parentElement; if (box && svg.current) box.scrollLeft = (free.x + free.w / 2 + PAD) / (size.w + 2 * PAD) * svg.current.clientWidth - box.clientWidth / 2 })
+  }, [chosen, bed.id])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onDrafting(!!d); return () => onDrafting(false) }, [!!d])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dropped) dropAt(dropped) }, [dropped?.n])
   const set = (patch: Partial<Draft>) => { setD(x => x && { ...x, ...patch }); setError(null) }
 
   const crop = cropOf(d?.crop ?? '')
   const planned = useMemo(() => d ? arrange(pattern, crop, area, size, Number(ease), growing) : [], [d?.crop, pattern, area, size, ease, store.plants]) // eslint-disable-line react-hooks/exhaustive-deps
-  const spots = [...planned.filter(s => !dropped.has(spotId(s))), ...added]
+  const fitted = planned.filter(s => !taken.has(spotId(s))), spots = [...fitted.slice(0, count ?? fitted.length), ...added]
   const f = d?.planted_on ? forecast(draftRow(d), store.settings) : null
   const preview = d?.planted_on ? batchesOf([{ ...draftRow(d), id: 'draft', bed_id: bed.id, col: 0, row: 0, finished_on: null }], store.settings, year.now)[0] : null
   const picking = d?.planted_on ? pickingSlots(draftRow(d), store.settings, year.start, year.now) : null
@@ -78,7 +102,7 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
     setSaving(true)
     const err = await store.addPlants(spots.map(s => ({ ...draftRow(d), bed_id: bed.id, col: Math.max(0, s.col), row: Math.max(0, s.row), finished_on: null })))
     setSaving(false)
-    if (err) setError(err); else stop()
+    if (err) setError(err); else { stop(); show() }
   }
 
   // Drawing
@@ -91,6 +115,14 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
     if (!d || !svg.current) return
     const p = pointIn(svg.current, e), at = keep(p.x, p.y)
     if (insideBed(at.x, at.y, size)) setAdded(l => [...l, spotOf(at.x / 100, at.y / 100)])
+  }
+  const dropAt = (at: Dropped) => {
+    if (!svg.current) return
+    const p = pointIn(svg.current, { clientX: at.x, clientY: at.y }), k = keep(p.x, p.y)
+    if (!insideBed(k.x, k.y, size)) return
+    const spot = spotOf(k.x / 100, k.y / 100)
+    if (d?.crop === at.key && pattern === 'hand') { setAdded(l => [...l, spot]); return }
+    start(at.key); setPattern('hand'); setAdded([spot]); onChosen(at.key)
   }
   const corner = (which: 'start' | 'end') => ({
     onPointerDown: (e: PointerEvent) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId) },
@@ -128,27 +160,17 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
   const dark = sun === null ? [] : [...new Set(growing.filter(p => tooDark(cropOf(p.crop), sun) && p.crop !== 'other').map(plantName))]
 
   return (
-    <section className="card bed-card">
-      <div className="card-head"><div><h3>{bed.name}</h3><span className="muted small">{bed.length_m} × {bed.width_m} m{bed.location ? ` · ${bed.location}` : ''}{facts && ` · ${facts}`}</span></div>
+    <section ref={card} className="card bed-card">
+      {nav}
+      <div className="card-head"><div><h2>{bed.name}</h2><span className="muted small">{bed.length_m} × {bed.width_m} m{bed.location ? ` · ${bed.location}` : ''}{facts && ` · ${facts}`}</span></div>
         {canEdit && !d && <div className="row-gap">
           {growing.length > 0 && <button className={`btn small ${moving ? 'primary' : ''}`} aria-pressed={moving} onClick={() => { setMoving(!moving); setError(null) }}>{moving ? 'Done' : 'Move plants'}</button>}
           <button className="btn small" onClick={onEditBed}>Bed details</button></div>}</div>
 
-      {d ? <div className="planting-panel">
-        <div className="planting-crop"><PlantPic crop={crop} size={64} /><div><strong>{d.crop === 'other' ? 'Another plant' : crop.name}</strong>
-          <div className="muted small">{perSpot(crop) > 1 ? `${perSpot(crop)} in every 30 cm, ${crop.spacing} cm apart` : `${crop.spacing} cm apart`}</div>
-          <button className="link-btn small" onClick={() => setChoosing(true)}>Change plant</button></div></div>
-        <div className="form"><PlantFields d={d} set={set} settings={store.settings} /></div>
-        <div className="form">
-          <Choice label="Layout" value={pattern} options={Object.entries(PATTERNS) as [Pattern, string][]} onChange={p => { setPattern(p); fresh() }} />
-          {pattern !== 'hand' && roomOf(crop) > 30 && <Choice label="Spacing" value={ease} options={[['0.8', 'Closer'], ['1', 'Recommended'], ['1.25', 'Roomier']]} onChange={v => { setEase(v); fresh() }} />}
-          <p className="muted small">{pattern === 'hand' ? 'Tap the soil to add a plant. Tap one again to take it out.' : 'Drag the corners to plant part of the bed. Tap to add or take out single plants.'}</p></div>
-      </div> : canEdit && <div className="bed-bar">
-        <button className="btn primary" onClick={() => setChoosing(true)}>Plant something</button>
-        <span className="muted small">{moving ? 'Drag a plant to its new place.' : growing.length ? 'Tap a plant for its forecast and care.' : 'Nothing is growing here yet.'}</span></div>}
+      {!d && canEdit && <p className="muted small bed-tip">{moving ? 'Drag a plant to its new place.' : growing.length ? 'Tap a plant for its forecast and care. Pick one from the list to add it here.' : 'Nothing is growing here yet. Pick a plant from the list, or drag it in.'}</p>}
 
       <div className="bed-scroll" ref={wrap}>
-        <svg ref={svg} className={`bed ${d ? 'placing' : ''} ${moving ? 'moving' : ''}`} viewBox={`${-PAD} ${-PAD} ${vw} ${vh}`} width={vw * px} height={vh * px} role="group" aria-label={bed.name}>
+        <svg ref={svg} data-bed={bed.id} className={`bed ${d ? 'placing' : ''} ${moving ? 'moving' : ''}`} viewBox={`${-PAD} ${-PAD} ${vw} ${vh}`} width={vw * px} height={vh * px} role="group" aria-label={bed.name}>
           <GroundDefs id={id} /><TopDefs id={id} crops={[...looks.map(l => cropOf(l.plant.crop)), ...(d ? [crop] : [])]} />
           <rect x={-PAD} y={-PAD} width={vw} height={vh} fill={`url(#${id}-path)`} />
           <g onClick={tapSoil}><BedShape id={id} w={size.w} h={size.h} bed={bed} /></g>
@@ -175,7 +197,7 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
             {spots.map(s => {
               const at = spotAt(s), r = Math.min(crop.spacing, 130) / 2 * 0.98
               return <g key={spotId(s)} className="ghost" role="button" tabIndex={0} aria-label={`Take out this ${crop.name.toLowerCase()}`} transform={`translate(${at.along * 100} ${at.across * 100})`}
-                onClick={() => { setAdded(l => l.filter(x => x !== s)); setDropped(x => new Set(x).add(spotId(s))) }}>
+                onClick={() => { setAdded(l => l.filter(x => x !== s)); setTaken(x => new Set(x).add(spotId(s))); if (count !== null && !added.includes(s)) setCount(count - 1) }}>
                 <circle className="room" r={roomOf(crop) / 2} strokeWidth={1.5 / px} />{clumps(r, d.crop).map((q, i) => <PlantTop key={i} id={id} crop={crop} x={q.x} y={q.y} r={q.r} turn={turnOf(spotId(s) + i)} />)}</g>
             })}
             {pattern !== 'hand' && <><rect className="area" x={area.x} y={area.y} width={area.w} height={area.h} rx="8" strokeWidth={2 / px} strokeDasharray={`${7 / px} ${5 / px}`} />
@@ -186,6 +208,18 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
       </div>
       <div className="zoom"><button className="btn small" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom(zoom / 1.4)}>−</button><button className="btn small" aria-label="Zoom in" disabled={zoom >= 3} onClick={() => setZoom(zoom * 1.4)}>+</button>
         <span className="muted small">Drawn to scale. Plants grow on the plan as their harvest gets closer.</span></div>
+
+      {d && <div className="planting-panel">
+        <div className="planting-crop"><PlantPic crop={crop} size={64} /><div><strong>{d.crop === 'other' ? 'Another plant' : crop.name}</strong>
+          <div className="muted small">{perSpot(crop) > 1 ? `${perSpot(crop)} in every 30 cm, ${crop.spacing} cm apart` : `${crop.spacing} cm apart`}</div>
+          <span className="muted small wide-only">Pick another from the list to change it.</span></div></div>
+        <div className="form"><PlantFields d={d} set={set} settings={store.settings} /></div>
+        <div className="form">
+          <Choice label="Layout" value={pattern} options={Object.entries(PATTERNS) as [Pattern, string][]} onChange={p => { setPattern(p); fresh() }} />
+          {pattern !== 'hand' && roomOf(crop) > 30 && <Choice label="Spacing" value={ease} options={[['0.8', 'Closer'], ['1', 'Recommended'], ['1.25', 'Roomier']]} onChange={v => { setEase(v); fresh() }} />}
+          {pattern !== 'hand' && fitted.length > 0 && <Stepper label={perSpot(crop) > 1 ? `Groups of ${perSpot(crop)} plants` : 'How many'} unit={`of ${fitted.length}`} value={Math.min(count ?? fitted.length, fitted.length)} min={1} max={fitted.length} step={1} onChange={setCount} />}
+          <p className="muted small">{pattern === 'hand' ? 'Tap the soil to add a plant. Tap one again to take it out.' : 'Drag the corners to plant part of the bed. Tap to add or take out single plants.'}</p></div>
+      </div>}
 
       {d && <>
         {f && <div className="harvest"><span className="small">First harvest forecast</span><strong>{f.from && f.to ? `${fmt(f.from)} to ${fmt(f.to, long)}` : 'Not expected to reach harvest'}</strong>
@@ -200,7 +234,7 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
         {!spots.length && pattern !== 'hand' && <p className="small warn">There's no free room for it here. Try another part of the bed, or place it by hand.</p>}
       </>}
       {error && <p className="form-error" role="alert">{error}</p>}
-      {d && <div className="keep-bar"><button className="btn ghost" onClick={stop}>Cancel</button><span style={{ flex: 1 }} />
+      {d && <div className="keep-bar plant-bar"><strong>{crop.name}</strong><button className="btn ghost" onClick={stop}>Cancel</button><span style={{ flex: 1 }} />
         <button className="btn primary" disabled={saving || !spots.length} onClick={plant}>{saving ? 'Saving…' : `Plant ${spots.length * perSpot(crop)}`}</button></div>}
 
       {!d && dark.length > 0 && <p className="small warn">This bed gets about {Math.round(sun!)} hours of sun in June, which is less than {list(dark).toLowerCase()} {dark.length === 1 ? 'likes' : 'like'}.</p>}
@@ -217,7 +251,6 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
         })}</ul>
         {clashes.length > 0 && <><h4>Worth a second look</h4><ul className="plain pairs">{clashes.map(({ a, pair }) => <li key={a.crop + pair.crop.key} className="no"><PlantPic crop={pair.crop} size={40} /><span><strong>{plantName(a)} beside {pair.crop.name.toLowerCase()}</strong><Why p={pair} /></span></li>)}</ul></>}</>}
 
-      {choosing && <CropPicker store={store} year={year} bed={growing.map(p => p.crop)} title={`What will grow in ${bed.name}?`} onClose={() => setChoosing(false)} onPick={k => { setChoosing(false); if (d) { setD({ ...newDraft(k, store.settings) }); fresh() } else start(k) }} />}
       {open && openId && <PlantDetails batch={open} id={openId} bed={bed} store={store} year={year} canEdit={canEdit} onClose={() => onOpen(null)} onMove={() => { setMoving(true); onOpen(null) }} onPlant={canEdit ? key => { onOpen(null); start(key) } : undefined} />}
     </section>
   )

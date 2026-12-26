@@ -183,6 +183,11 @@ export function nextWindow(crop: Crop, method: Method, packetDays: number | null
   return [year - 1, year, year + 1].flatMap(y => outdoorWindows(crop, method, packetDays, s, y))
     .filter(w => w.to >= now).sort((a, b) => a.from.localeCompare(b.from))[0] ?? null
 }
+/** The good planting dates that touch a stretch of time, if there are any. */
+export function goesIn(crop: Crop, s: GardenSettings, span: Window): Window | undefined {
+  const year = Number(span.from.slice(0, 4))
+  return [year - 1, year].flatMap(y => outdoorWindows(crop, crop.from, null, s, y)).find(w => w.from <= span.to && w.to >= span.from)
+}
 export const inWindow = (crop: Crop, p: Planted, s: GardenSettings) => {
   const year = Number(p.planted_on.slice(0, 4))
   return [year - 1, year].flatMap(y => outdoorWindows(crop, p.method, p.packet_days, s, y)).some(w => w.from <= p.planted_on && p.planted_on <= w.to)

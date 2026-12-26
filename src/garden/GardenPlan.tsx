@@ -18,13 +18,15 @@ const featureBox = (f: Feature): Box => ({ x: f.x_m * 100, y: f.y_m * 100, w: f.
 const m = (cm: number) => `${Math.round(cm) / 100} m`
 
 /** The growing space from above, to scale. While editing, beds and other things can be dragged, resized from the corner, or nudged with the arrow keys. */
-export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onChange, room, features = [], feature, onFeature, onFeatureChange, shade }: {
+export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onChange, room, features = [], feature, onFeature, onFeatureChange, shade, waiting, over }: {
   plot: { w: number; h: number }; beds: MeasuredBed[]; looks: Look[]; selected?: string; editing: boolean
   onSelect: (id: string) => void; onChange: (id: string, patch: Partial<Bed>) => void
   /** The smallest a bed can be without losing a plant. */
   room: (id: string) => { length: number; width: number }
   /** Paths, trees and the rest, and the one being edited. */
   features?: Feature[]; feature?: string | null; onFeature?: (id: string) => void; onFeatureChange?: (id: string, patch: Partial<Feature>) => void
+  /** A plant is waiting for a bed, and the bed it is being held over. */
+  waiting?: boolean; over?: string | null
   /** Colours the ground by its hours of sun in this month (0 to 11). */
   shade?: { month: number; settings: GardenSettings } | null
 }) {
@@ -115,7 +117,7 @@ export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onC
     save(b, { ...box, x: Math.max(0, Math.min(W - box.w, box.x + d[0])), y: Math.max(0, Math.min(H - box.h, box.y + d[1])) })
   }
 
-  return <div ref={wrap} className={`plan ${editing ? 'editing' : ''}`}>
+  return <div ref={wrap} className={`plan ${editing ? 'editing' : ''} ${waiting ? 'waiting' : ''}`}>
     <svg ref={svg} viewBox={`${left} ${-PAD} ${wide} ${vh}`} width={wide * px} height={vh * px} role="group" aria-label={`Garden plan, ${plot.w} by ${plot.h} metres`}>
       <GroundDefs id={id} /><TopDefs id={id} crops={looks.map(l => cropOf(l.plant.crop))} />
       <rect x={left} y={-PAD} width={wide} height={vh} fill={`url(#${id}-grass)`} />
@@ -126,10 +128,10 @@ export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onC
       {beds.map(b => {
         const box = drag?.id === b.id ? drag.box : boxOf(b), on = b.id === selected && !active
         const mine = looks.filter(l => l.plant.bed_id === b.id)
-        return <g key={b.id} className={`plan-bed ${on ? 'on' : ''}`} role="button" tabIndex={0} aria-pressed={on} aria-label={`${b.name}, ${b.length_m} by ${b.width_m} metres`}
+        return <g key={b.id} data-bed={b.id} className={`plan-bed ${on ? 'on' : ''} ${over === b.id ? 'over' : ''}`} role="button" tabIndex={0} aria-pressed={on} aria-label={`${b.name}, ${b.length_m} by ${b.width_m} metres`}
           transform={`translate(${box.x} ${box.y})`} onClick={() => onSelect(b.id)} onKeyDown={e => key(e, b)}
           onPointerDown={e => down(e, b.id, boxOf(b), 'move', onSelect)} onPointerMove={go} onPointerUp={() => up(b)} onPointerCancel={() => setDrag(null)}>
-          {on && (b.shape === 'round' ? <ellipse className="halo" cx={box.w / 2} cy={box.h / 2} rx={box.w / 2 + 12} ry={box.h / 2 + 12} /> : <rect className="halo" x="-12" y="-12" width={box.w + 24} height={box.h + 24} rx="14" />)}
+          {(on || waiting) && (b.shape === 'round' ? <ellipse className="halo" cx={box.w / 2} cy={box.h / 2} rx={box.w / 2 + 12} ry={box.h / 2 + 12} /> : <rect className="halo" x="-12" y="-12" width={box.w + 24} height={box.h + 24} rx="14" />)}
           <BedShape id={id} w={box.w} h={box.h} bed={b} />
           {mine.map(({ plant: p, r, stage }) => {
             const crop = cropOf(p.crop), at = spotAt(p), x = (b.rotated ? at.across : at.along) * 100, y = (b.rotated ? at.along : at.across) * 100
