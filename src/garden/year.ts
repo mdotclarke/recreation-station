@@ -3,7 +3,8 @@ import { addDays, today } from '../lib/dates'
 import type { Crop } from './crops'
 import { forecast, harvestMonths, harvestsBetween, nextWindow, type Forecast, type Planted, type Window } from './forecast'
 import { CROPS, cropOf } from './plants'
-import type { GardenSettings, GardenStore, Plant } from './types'
+import { tickKeys } from './log'
+import type { GardenSettings, GardenStore, LogEntry, Plant } from './types'
 
 export const plantName = (p: { crop: string; variety: string | null }) =>
   p.crop === 'other' ? p.variety || 'Other plant' : cropOf(p.crop).name
@@ -17,7 +18,11 @@ export function batchesOf(plants: Plant[], settings: GardenSettings, now = today
     const k = [p.bed_id, p.crop, p.variety, p.planted_on, p.method, p.packet_days].join('|')
     groups.set(k, [...groups.get(k) ?? [], p])
   }
-  return [...groups].map(([id, list]) => ({ id, plants: list, first: list[0], forecast: forecast(list[0], settings, now) }))
+  return [...groups].map(([id, list]) => {
+    // A plant with a real harvest speaks for the rest.
+    const first = list.find(p => settings.learned?.firsts[p.id]) ?? list[0]
+    return { id, plants: list, first, forecast: forecast(first, settings, now) }
+  })
 }
 
 /** Fewer different crops than this to pick fresh in a month counts as a gap. */
@@ -29,6 +34,8 @@ export type Run = { slots: number[]; plants: Crop[]; later: boolean }
 export type GardenYear = {
   now: string; start: string; months: number[]; batches: Batch[]; rows: Row[]
   counts: number[]; runs: Run[]; byBed: Map<string, Set<number>>
+  /** Finished jobs, by plant and step (see log.ts). */
+  ticks: Map<string, LogEntry>
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -64,8 +71,9 @@ export function comingMonths(crop: Crop, s: GardenSettings, now: string): Set<nu
   return out
 }
 
-export function useGardenYear({ plants, settings }: GardenStore): GardenYear {
-  return useMemo(() => {
+export function useGardenYear({ plants, settings, log }: GardenStore): GardenYear {
+  const ticks = useMemo(() => tickKeys(log), [log])
+  const year = useMemo(() => {
     const now = today(), start = `${now.slice(0, 7)}-01`, m = Number(start.slice(5, 7)) - 1
     const months = Array.from({ length: 12 }, (_, i) => (m + i) % 12)
     const batches = batchesOf(plants, settings, now)
@@ -84,6 +92,7 @@ export function useGardenYear({ plants, settings }: GardenStore): GardenYear {
     const counts = months.map((_, i) => list.filter(r => r.fresh.has(i)).length)
     return { now, start, months, batches, rows: list, counts, byBed, runs: runsOf(list, counts, months, settings, now) }
   }, [plants, settings])
+  return useMemo(() => ({ ...year, ticks }), [year, ticks])
 }
 
 /** Months in a row that are short, split where nothing planted now could help any more. */

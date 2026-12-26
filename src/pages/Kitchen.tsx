@@ -4,6 +4,10 @@ import { useData, useRows } from '../lib/data'
 import type { Supplier } from '../lib/types'
 import { TaskList, useTaskEditor } from '../components/tasks'
 import { DocList } from '../components/docs'
+import { ForKitchen } from '../garden/ForKitchen'
+import { useLearning } from '../garden/GardenApp'
+import { useGardenStore } from '../garden/store'
+import { useGardenYear } from '../garden/year'
 import { Field, Modal, Section, clean, fail } from '../components/ui'
 
 export default function Kitchen() {
@@ -17,6 +21,7 @@ export default function Kitchen() {
       <header className="page-head">
         <div><h1>Kitchen</h1><p className="muted">Menus, suppliers, ordering and everything a new chef needs on day one.</p></div>
       </header>
+      <FromGarden />
       <section className="card">
         <div className="card-head"><h3>Suppliers</h3>{can && <button className="btn small" onClick={() => setEdit('new')}>+ Supplier</button>}</div>
         {suppliers.rows.length ? <div className="table-wrap"><table className="table">
@@ -46,6 +51,14 @@ export default function Kitchen() {
       {edit && <SupplierEditor s={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={suppliers.reload} />}
     </div>
   )
+}
+
+/** What the garden will bring in, from the same plan the garden team works with. */
+function FromGarden() {
+  const store = useLearning(useGardenStore()), year = useGardenYear(store)
+  // The garden's tables are optional, so the page works without them.
+  if (store.loading || store.error) return null
+  return <ForKitchen store={store} year={year} empty="The garden team hasn't planted anything on the plan yet." />
 }
 
 function SupplierEditor({ s, onClose, onSaved }: { s: Supplier | null; onClose: () => void; onSaved: () => void }) {

@@ -375,7 +375,7 @@ svg.bed.placing { cursor: copy; } svg.bed.moving .top { cursor: grab; touch-acti
 .trouble { background: #fff6e8; } .trouble li { display: flex; align-items: center; gap: 12px; padding: 8px 0; flex-wrap: wrap; } .trouble li > span:not(.pic) { flex: 1; min-width: 200px; }
 .timeline-list { list-style: none; padding: 0; margin: 8px 0; } .timeline-list li { display: grid; grid-template-columns: 62px 1fr; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); } .timeline-list li:first-child { border: 0; } .timeline-list time { color: var(--muted); font-size: .92rem; } .timeline-list .past { opacity: .55; }
 .water-list { margin: 6px 0; } .water-list > div { display: grid; grid-template-columns: 100px 1fr; gap: 12px; padding: 5px 0; } .water-list dt { color: var(--muted); } .water-list dd { margin: 0; }
-.rain-line { margin: 10px 0 0; } .sample-note { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; } .adds { margin: 6px 0 12px; }
+.rain-line { margin: 10px 0 0; } .sample-note { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; } .adds { margin: 6px 0 12px; } .page > .notice { margin: 0 0 14px; }
 @media (max-width: 820px) {
   .wild-head { flex-direction: column; align-items: flex-start; gap: 14px; padding: 4px 2px 10px; } .wild-head h1 { font-size: 2.35rem; }
   .in-season { width: 100%; gap: 6px; } .in-season button { flex: 1; width: auto; max-width: 92px; height: 82px; }
@@ -388,3 +388,26 @@ svg.bed.placing { cursor: copy; } svg.bed.moving .top { cursor: grab; touch-acti
   .year tr > :first-child { width: 138px; min-width: 138px; } .year tbody .pic { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Garden: ticks, alerts, rotation, seeds and the kitchen */
+.jobs li { display: flex; align-items: flex-start; gap: 6px; } .jobs li > .up-row { flex: 1; min-width: 0; width: auto; } .jobs li > .tick, .jobs li > .check { margin-top: 14px; flex: none; }
+.tick { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; width: 44px; text-align: center; } .tick .link-btn { font-size: .78rem; line-height: 1.15; text-align: center; padding: 4px 0; }
+.tick .check, .seed-row .check { position: relative; width: 26px; height: 26px; } .tick .check::after, .seed-row > .check::after { content: ''; position: absolute; inset: -9px; } .check.on { color: #fff; }
+.jobs .done strong, .jobs .done .up-text { color: var(--muted); } .jobs .done > .up-row strong { text-decoration: line-through; text-decoration-thickness: 1px; }
+.late { background: #fff6e8; border-radius: 14px; padding: 12px 14px 4px; margin-bottom: 16px; } .undo-bar { display: flex; gap: 12px; justify-content: space-between; align-items: center; background: var(--leaf); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+.timeline-list.ticks li { grid-template-columns: 62px 1fr 44px; } .timeline-list .past:has(.check) { opacity: 1; } .timeline-list .past:has(.check) > :not(.tick) { opacity: .6; }
+.alert-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 36px; margin-top: 10px; } .alert-cols p { margin: 6px 0; } .alerts.urgent { background: #eef6fb; border-color: #9cc6de; }
+.due li { display: flex; align-items: center; gap: 12px; } .due li > span { flex: 1; min-width: 0; }
+.unit-input { display: inline-flex; align-items: center; gap: 6px; } .unit-input input { width: 74px; } .unit-input i { font-style: normal; color: var(--muted); }
+.cold-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; } .cold-check p { flex-basis: 100%; margin: 0; }
+.rain-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; } .rain-form > input { width: 150px; }
+.rotation { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 6px; table-layout: fixed; } .rotation th { text-align: left; font-weight: 600; vertical-align: top; padding: 8px 4px; } .rotation th small { display: block; font-weight: 400; } .rotation td { padding: 0; vertical-align: top; height: 1px; }
+.rot-cell { font: inherit; font-size: .92rem; color: inherit; width: 100%; height: 100%; min-height: 86px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; border: 0; border-radius: 12px; background: var(--leaf); padding: 10px; } button.rot-cell { cursor: pointer; } button.rot-cell:hover { background: #dbedc6; } .rotation td:nth-child(2) .rot-cell { background: #fff2c4; } .rotation .clash .rot-cell { background: #ffe3d8; } .rot-cell:focus-visible { outline: 3px solid var(--green-2); }
+.rot-pics, .up-row > span.rot-pics:not(.pic) { display: flex; flex: none; } .rot-pics > * + * { margin-left: -10px; } .rot-pics > * { box-shadow: 0 0 0 2px #fff; border-radius: 50%; }
+.seed-row { display: flex; align-items: center; gap: 12px; } .seed-row > span:not(.pic) { flex: 1; min-width: 0; } .seed-row > svg { flex: none; } .copy-text { max-width: 420px; }
+.kitchen-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 10px; } .kitchen-dates .field { width: 170px; } .up-row.still { cursor: default; }
+.plan-feature { outline: none; } .plan.editing .plan-feature { cursor: grab; touch-action: none; } .plan-feature:focus-visible { filter: drop-shadow(0 0 6px #2e6b34); }
+.sun-map { pointer-events: none; } .sun-map .dim, .sun-key.dim { fill: #34507e; fill-opacity: .24; background: rgb(52 80 126 / 25%); } .sun-map .dark, .sun-key.dark { fill: #25365e; fill-opacity: .42; background: rgb(37 54 94 / 50%); } .legend .sun-key { width: 18px; height: 12px; border-radius: 3px; }
+.shade-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; } .shade-bar .legend { margin: 0; }
+.feature-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; } .feature-name { width: 180px; } .north { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; } .north select { width: auto; }
+@media (max-width: 820px) { .alert-cols { grid-template-columns: minmax(0, 1fr); } .rotation { min-width: 600px; border-spacing: 4px; } .rotation th:first-child { width: 92px; position: sticky; left: 0; background: var(--paper); z-index: 1; } .timeline-list.ticks li { grid-template-columns: 52px 1fr 44px; gap: 8px; } .feature-add .toggle { min-height: 44px; } }

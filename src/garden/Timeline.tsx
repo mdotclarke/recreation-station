@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { addDays, fmt, MONTHS, parse } from '../lib/dates'
-import { monthAt, routinesOf, stepsOf, type StepKind } from './care'
+import { monthAt, routinesOf, stepsOf, type Step, type StepKind } from './care'
 import { lasting } from './crops'
 import { cropOf } from './plants'
 import type { GardenSettings } from './types'
@@ -14,7 +14,7 @@ export const TONE: Record<StepKind | 'Water' | 'Pick', string> = {
 export const Kind = ({ kind }: { kind: keyof typeof TONE }) => <span className={`job-kind ${TONE[kind]}`}>{kind}</span>
 
 /** One planting's whole life as a list: every dated job, with watering month by month beneath. */
-export function Timeline({ batch, settings, now }: { batch: Batch; settings: GardenSettings; now: string }) {
+export function Timeline({ batch, settings, now, tick }: { batch: Batch; settings: GardenSettings; now: string; tick?: (x: Step) => ReactNode }) {
   const { first: p, forecast: f } = batch, stays = lasting(cropOf(p.crop))
   const { steps, water } = useMemo(() => {
     const from = p.planted_on > now ? p.planted_on : now, until = addDays(from, 365)
@@ -30,8 +30,8 @@ export function Timeline({ batch, settings, now }: { batch: Batch; settings: Gar
   }, [batch, settings, now, p.planted_on, f.pickingEnds, stays])
   const mon = (d: string) => MONTHS[parse(d).getMonth()]
   return <>
-    <ol className="timeline-list">{steps.map(x => <li key={x.key} className={x.date < now ? 'past' : ''}><time dateTime={x.date}>{fmt(x.date)}</time>
-      <div><Kind kind={x.kind} /> <strong>{x.what}</strong>{x.why && <div className="muted small">{x.why}</div>}</div></li>)}</ol>
+    <ol className={`timeline-list ${tick ? 'ticks' : ''}`}>{steps.map(x => <li key={x.key} className={x.date < now ? 'past' : ''}><time dateTime={x.date}>{fmt(x.date)}</time>
+      <div><Kind kind={x.kind} /> <strong>{x.what}</strong>{x.why && <div className="muted small">{x.why}</div>}</div>{tick?.(x)}</li>)}</ol>
     {water.length > 0 && <><h4>Water</h4><dl className="water-list">{water.map(w => <div key={w.from}><dt>{w.from === w.to ? mon(w.from) : `${mon(w.from)} to ${mon(w.to)}`}</dt><dd>{w.text}</dd></div>)}</dl></>}
   </>
 }

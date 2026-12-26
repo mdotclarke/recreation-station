@@ -15,7 +15,7 @@ About 20 minutes, once. You need three free accounts: GitHub (you have it), Supa
    from the Team page.
    This loads the January to November roadmap, areas, onboarding steps, starter crop plan and docs.
 4. Paste [`supabase/garden-planner.sql`](supabase/garden-planner.sql) into another new query and **Run**.
-   This adds the garden tables (beds, plants, saved plants), and it is safe to run on a database you set up earlier.
+   This adds the garden tables (beds, plants, the harvest and job log, paths and trees, seeds, saved plants), and it is safe to run on a database you set up earlier.
 5. Open **Project Settings → API keys** (or the **Connect** button) and copy:
    - the **Project URL** (`https://xxxx.supabase.co`)
    - the **publishable** (or `anon`) key. Never use the `secret` / `service_role` key in the app.
@@ -73,6 +73,11 @@ npm install
 cp .env.example .env.local   # then fill in the two values
 npm run dev                  # opens http://localhost:5173
 ```
+
+### Live weather for the garden
+The frost and watering alerts use average dates until someone sets where the garden is, on the
+Calendar page. After that the page asks MET Norway (api.met.no, free, CC BY 4.0) for the forecast,
+with the place rounded to about a kilometre. No account or key is needed.
 
 ### Jardin Sauvage on its own
 

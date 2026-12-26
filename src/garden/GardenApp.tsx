@@ -1,14 +1,26 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { parse, today } from '../lib/dates'
 import { Calendar } from './Calendar'
 import { Catalogue, NO_FILTERS, type Filters } from './Catalogue'
 import { FORAGE, monthsOf, photosOf, photoUrl, seasonLength } from './forage'
-import { Forage } from './Forage'
+import { Forage } from './ForagePage'
 import { GardenPlanner } from './GardenPlanner'
 import { HarvestYear } from './HarvestYear'
+import { learn } from './log'
+import { RotationPlan } from './RotationPlan'
+import { SeedsPage } from './Seeds'
 import type { GardenStore } from './types'
 import { SampleNote } from './SampleNote'
+import type { Weather } from './weather'
 import { useGardenYear, type Batch, type GardenYear } from './year'
+
+/** The same garden, with every forecast corrected by the harvests logged so far. */
+export function useLearning(store: GardenStore): GardenStore {
+  const { log, plants, settings } = store
+  const learned = useMemo(() => learn(log, plants, settings), [log, plants, settings])
+  const better = useMemo(() => ({ ...settings, learned }), [settings, learned])
+  return { ...store, settings: better }
+}
 
 export type Tab = { id: string; label: string; content: ReactNode }
 
@@ -16,8 +28,8 @@ export type Tab = { id: string; label: string; content: ReactNode }
  * Jardin Sauvage: the garden's pages behind one set of tabs. The open tab is in the address, so Back works.
  * What is planted in the beds feeds one forecast (useGardenYear), and every page reads that.
  */
-export function GardenApp({ store, canEdit, note, extra = [] }: { store: GardenStore; canEdit: boolean; note?: ReactNode; extra?: Tab[] }) {
-  const year = useGardenYear(store)
+export function GardenApp({ store: saved, canEdit, note, weather, extra = [] }: { store: GardenStore; canEdit: boolean; weather?: Weather; note?: ReactNode; extra?: Tab[] }) {
+  const store = useLearning(saved), year = useGardenYear(store)
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [plant, setPlant] = useState<string | null>(null)
   const [wild, setWild] = useState<string | null>(null)
@@ -39,10 +51,12 @@ export function GardenApp({ store, canEdit, note, extra = [] }: { store: GardenS
   const showBatch = (b: Batch) => { setPlant(null); setPlanting(null); setBedId(b.first.bed_id); setOpenPlant(b.first.id); go('beds') }
 
   const tabs: Tab[] = [
-    { id: 'calendar', label: 'Calendar', content: <Calendar store={store} year={year} canEdit={canEdit} onPlanting={showBatch} onBeds={() => go('beds')} /> },
+    { id: 'calendar', label: 'Calendar', content: <Calendar store={store} year={year} canEdit={canEdit} weather={weather} onPlanting={showBatch} onBeds={() => go('beds')} /> },
     { id: 'beds', label: 'Beds', content: <GardenPlanner store={store} year={year} canEdit={canEdit} planting={planting} onPlanting={setPlanting} bedId={bedId} onBed={setBedId} openPlant={openPlant} onOpenPlant={setOpenPlant} /> },
     { id: 'plants', label: 'Plants', content: <Catalogue store={store} year={year} canEdit={canEdit} filters={filters} setFilters={setFilters} open={plant} setOpen={setPlant} onPlant={place} onBatch={showBatch} onForage={showWild} /> },
-    { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} year={year} onBatch={showBatch} onBeds={() => go('beds')} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
+    { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} year={year} canEdit={canEdit} onBatch={showBatch} onBeds={() => go('beds')} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
+    { id: 'rotation', label: 'Rotation', content: <RotationPlan store={store} year={year} canEdit={canEdit} onBeds={() => go('beds')} /> },
+    { id: 'seeds', label: 'Seeds', content: <SeedsPage store={store} year={year} canEdit={canEdit} onBatch={showBatch} onBeds={() => go('beds')} /> },
     { id: 'forage', label: 'Wild', content: <Forage open={wild} setOpen={setWild} onCatalogue={showPlant} /> },
     ...extra,
   ]

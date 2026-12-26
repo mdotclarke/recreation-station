@@ -15,6 +15,7 @@ import { PlantPic } from './PlantPic'
 import { cropOf } from './plants'
 import { Timeline } from './Timeline'
 import { PlantTop, TopDefs, turnOf } from './PlantTop'
+import { sunWord, tooDark, toWater } from './sun'
 import { pointIn, useWidth, type Look } from './svg'
 import { spotAt, type GardenStore, type MeasuredBed, type Plant } from './types'
 import { batchesOf, ENOUGH, pickingSlots, plantName, type GardenYear } from './year'
@@ -26,8 +27,10 @@ const names = (l: Plant[]) => [...new Set(l.map(plantName))].join(', ')
 const list = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`
 
 /** One bed close up: choose a plant, its date and how it is laid out, or tap a plant for its details. */
-export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen }: {
+export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen }: {
   bed: MeasuredBed; store: GardenStore; year: GardenYear; looks: Look[]; canEdit: boolean; onEditBed: () => void
+  /** Hours of direct sun at midsummer, once something on the plan casts shade. */
+  sun: number | null
   openId: string | null; onOpen: (id: string | null) => void
   /** Chosen on another page and waiting for a place. */
   crop: string | null; onChosen: (key: string | null) => void
@@ -121,9 +124,12 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
     return [...out.values()]
   }, [store.plants, bed.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const water = toWater(bed, store.features), facts = [sun !== null && `about ${Math.round(sun)} hours of sun in June, ${sunWord(sun)}`, water !== null && (water < 1 ? 'water beside it' : `${Math.round(water)} m to water`)].filter(Boolean).join(' · ')
+  const dark = sun === null ? [] : [...new Set(growing.filter(p => tooDark(cropOf(p.crop), sun) && p.crop !== 'other').map(plantName))]
+
   return (
     <section className="card bed-card">
-      <div className="card-head"><div><h3>{bed.name}</h3><span className="muted small">{bed.length_m} × {bed.width_m} m{bed.location ? ` · ${bed.location}` : ''}</span></div>
+      <div className="card-head"><div><h3>{bed.name}</h3><span className="muted small">{bed.length_m} × {bed.width_m} m{bed.location ? ` · ${bed.location}` : ''}{facts && ` · ${facts}`}</span></div>
         {canEdit && !d && <div className="row-gap">
           {growing.length > 0 && <button className={`btn small ${moving ? 'primary' : ''}`} aria-pressed={moving} onClick={() => { setMoving(!moving); setError(null) }}>{moving ? 'Done' : 'Move plants'}</button>}
           <button className="btn small" onClick={onEditBed}>Bed details</button></div>}</div>
@@ -188,6 +194,7 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
         {f && !f.warnings.length && d.crop !== 'other' && !inWindow(crop, draftRow(d), store.settings) && <p className="small warn">Outside the best dates for zone {store.settings.zone}.</p>}
         {preview && <details className="fold adds"><summary>What this adds to your calendar</summary><Timeline batch={preview} settings={store.settings} now={year.now} /></details>}
         {beside.length > 0 && <ul className="plain pairs">{beside.map(p => <li key={p.crop.key} className={p.good ? 'yes' : 'no'}><PlantPic crop={p.crop} size={36} /><span><strong>{p.good ? 'Good beside' : 'Careful beside'} {p.crop.name.toLowerCase()}</strong><Why p={p} /></span></li>)}</ul>}
+        {sun !== null && d.crop !== 'other' && tooDark(crop, sun) && <p className="small warn">{crop.name} {crop.light === 'part' ? 'needs at least 3' : 'wants more than 6'} hours of sun, and this bed gets about {Math.round(sun)}. Expect less from it here.</p>}
         {close.length > 0 && <p className="small warn">Close to {names(close).toLowerCase()}, so they may crowd each other.</p>}
         {before.length > 0 && <p className="small warn">{names(before)} from the same family ({crop.family.toLowerCase()}) grew in this bed recently. Another bed lowers the risk of disease.</p>}
         {!spots.length && pattern !== 'hand' && <p className="small warn">There's no free room for it here. Try another part of the bed, or place it by hand.</p>}
@@ -196,6 +203,7 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
       {d && <div className="keep-bar"><button className="btn ghost" onClick={stop}>Cancel</button><span style={{ flex: 1 }} />
         <button className="btn primary" disabled={saving || !spots.length} onClick={plant}>{saving ? 'Saving…' : `Plant ${spots.length * perSpot(crop)}`}</button></div>}
 
+      {!d && dark.length > 0 && <p className="small warn">This bed gets about {Math.round(sun!)} hours of sun in June, which is less than {list(dark).toLowerCase()} {dark.length === 1 ? 'likes' : 'like'}.</p>}
       {!d && batches.length > 0 && <>
         <div className="bed-year"><strong className="small">This bed feeds you in</strong><MonthStrip months={months} /></div>
         <ul className="plain batch-list">{batches.map(b => {
@@ -210,7 +218,7 @@ export function BedView({ bed, store, year, looks, canEdit, onEditBed, openId, o
         {clashes.length > 0 && <><h4>Worth a second look</h4><ul className="plain pairs">{clashes.map(({ a, pair }) => <li key={a.crop + pair.crop.key} className="no"><PlantPic crop={pair.crop} size={40} /><span><strong>{plantName(a)} beside {pair.crop.name.toLowerCase()}</strong><Why p={pair} /></span></li>)}</ul></>}</>}
 
       {choosing && <CropPicker store={store} year={year} bed={growing.map(p => p.crop)} title={`What will grow in ${bed.name}?`} onClose={() => setChoosing(false)} onPick={k => { setChoosing(false); if (d) { setD({ ...newDraft(k, store.settings) }); fresh() } else start(k) }} />}
-      {open && openId && <PlantDetails batch={open} id={openId} bed={bed} store={store} canEdit={canEdit} onClose={() => onOpen(null)} onMove={() => { setMoving(true); onOpen(null) }} onPlant={canEdit ? key => { onOpen(null); start(key) } : undefined} />}
+      {open && openId && <PlantDetails batch={open} id={openId} bed={bed} store={store} year={year} canEdit={canEdit} onClose={() => onOpen(null)} onMove={() => { setMoving(true); onOpen(null) }} onPlant={canEdit ? key => { onOpen(null); start(key) } : undefined} />}
     </section>
   )
 }

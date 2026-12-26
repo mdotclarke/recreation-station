@@ -40,6 +40,48 @@ create table if not exists public.garden_settings (
   plot_h numeric check (plot_h > 0 and plot_h <= 200)
 );
 
+alter table public.garden_settings
+  add column if not exists north int not null default 0 check (north between 0 and 359),  -- compass bearing of the top of the plan
+  add column if not exists lat numeric check (lat between -90 and 90),                    -- the garden's place, for live weather
+  add column if not exists lon numeric check (lon between -180 and 180),
+  add column if not exists rotation jsonb not null default '{}';                          -- changes made by hand to the rotation plan
+
+-- What happened: jobs ticked off, harvests, watering and rain.
+create table if not exists public.garden_log (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('done','harvest','water','rain')),
+  on_date date not null,
+  step text,                           -- the job it finishes (a step key from src/garden/care.ts)
+  plant_ids uuid[] not null default '{}',  -- kept after a plant is deleted, so harvest totals stay right
+  crop text, variety text,
+  bed_id uuid references public.garden_beds(id) on delete set null,
+  amount numeric check (amount > 0),
+  unit text,
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists garden_log_date on public.garden_log (on_date);
+
+-- Paths, trees and other things on the plan that aren't beds. Metres, from the top left corner.
+create table if not exists public.garden_features (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('path','tree','hedge','building','water','compost')),
+  name text,
+  x_m numeric not null, y_m numeric not null,
+  w_m numeric not null check (w_m > 0), h_m numeric not null check (h_m > 0),
+  tall_m numeric not null default 0 check (tall_m between 0 and 50)
+);
+
+-- The seed box. The id is the crop and variety together.
+create table if not exists public.garden_seeds (
+  id text primary key,
+  crop text not null,
+  variety text,
+  have boolean not null default true,
+  amount text,
+  use_by int check (use_by between 2000 and 2100)
+);
+
 -- Catalogue plants the team has saved for later.
 create table if not exists public.garden_picks (
   crop text primary key,               -- a key from the plant catalogue
@@ -49,7 +91,7 @@ create table if not exists public.garden_picks (
 do $$
 declare t text;
 begin
-  foreach t in array array['garden_plants','garden_settings','garden_picks'] loop
+  foreach t in array array['garden_plants','garden_settings','garden_picks','garden_log','garden_features','garden_seeds'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "team can read" on public.%I', t);
     execute format('create policy "team can read" on public.%I for select to authenticated using (public.me() is not null)', t);

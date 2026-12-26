@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Bed } from '../lib/types'
-import { DEFAULT_SETTINGS, type GardenSettings, type GardenStore, type NewPlant, type Plant } from '../garden/types'
+import { DEFAULT_SETTINGS, type Feature, type GardenSettings, type GardenStore, type LogEntry, type NewPlant, type Plant, type Seed } from '../garden/types'
 import { sampleBeds, samplePlants } from './samples'
 
 /** The few parts of the claude.ai page database that the preview uses. */
@@ -14,13 +14,18 @@ export type PreviewMode = 'connecting' | 'saved' | 'unsaved'
 
 /**
  * Lets the planner run without the team database. On claude.ai it saves to the page's own storage
- * (one document per bed, and one per bed's plants). Anywhere else it keeps changes until reload.
+ * (one document per bed, one per bed's plants, one per month of the log, and a few single ones).
+ * Anywhere else it keeps changes until reload.
  */
 export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   const [beds, setBeds] = useState<Bed[] | null>(null)
   const [byBed, setByBed] = useState<Record<string, Plant[]> | null>(null)
   const [settings, setSettings] = useState<GardenSettings>(DEFAULT_SETTINGS)
   const [picks, setPicks] = useState<string[]>([])
+  /** The log by month, such as 2027-05. */
+  const [log, setLog] = useState<Record<string, LogEntry[]>>({})
+  const [features, setFeatures] = useState<Feature[]>([])
+  const [seeds, setSeeds] = useState<Seed[]>([])
   const [mode, setMode] = useState<PreviewMode>('connecting')
   const [error, setError] = useState<string | null>(null)
   const db = useRef<Db | null>(null)
@@ -45,6 +50,9 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
       stops.push(d.collection('bedplants').onSnapshot(s => { seen('plants', s); setByBed(Object.fromEntries(s.docs.map(x => [x.id, (x.data()?.plants ?? []) as Plant[]]))) }, lost))
       stops.push(d.doc('garden/settings').onSnapshot(s => { if (s.exists) setSettings({ ...DEFAULT_SETTINGS, ...s.data() }) }, lost))
       stops.push(d.doc('garden/picks').onSnapshot(s => { seen('picks', s); setPicks((s.data()?.keys ?? []) as string[]) }, lost))
+      stops.push(d.collection('log').onSnapshot(s => { seen('log', s); setLog(Object.fromEntries(s.docs.map(x => [x.id, (x.data()?.entries ?? []) as LogEntry[]]))) }, lost))
+      stops.push(d.doc('garden/features').onSnapshot(s => { seen('features', s); setFeatures((s.data()?.list ?? []) as Feature[]) }, lost))
+      stops.push(d.doc('garden/seeds').onSnapshot(s => { seen('seeds', s); setSeeds((s.data()?.list ?? []) as Seed[]) }, lost))
       setMode('saved')
     }
     start()
@@ -53,11 +61,12 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
 
   const write = async (local: () => void, remote: (d: Db) => Promise<unknown>) => {
     if (!db.current) { local(); return null }
-    if (fresh.current.size < 3) return 'Still connecting. Try again in a moment.'
+    if (fresh.current.size < 6) return 'Still connecting. Try again in a moment.'
     try { await remote(db.current); return null }
     catch (e) { return `That didn't save: ${(e as { message?: string }).message ?? 'unknown problem'}` }
   }
   const all = byBed ?? {}
+  const plants = useMemo(() => Object.values(byBed ?? {}).flat(), [byBed]), entries = useMemo(() => Object.values(log).flat(), [log])
   const putPlants = (changes: Record<string, Plant[]>) => write(
     () => setByBed(x => ({ ...x, ...changes })),
     d => Promise.all(Object.entries(changes).map(([id, plants]) => d.doc(`bedplants/${id}`).set({ plants }))))
@@ -65,8 +74,14 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
     .filter(([, l]) => l.some(p => ids.includes(p.id))).map(([id, l]) => [id, l.flatMap(p => ids.includes(p.id) ? f(p) : [p])])))
   const putBed = (b: Bed) => write(() => setBeds(l => [...(l ?? []).filter(x => x.id !== b.id), b].sort((a, c) => a.sort - c.sort)), d => d.doc(`beds/${b.id}`).set(b))
 
+  const putLog = (changes: Record<string, LogEntry[]>) => write(
+    () => setLog(x => ({ ...x, ...changes })),
+    d => Promise.all(Object.entries(changes).map(([month, entries]) => d.doc(`log/${month}`).set({ entries }))))
+  const putFeatures = (list: Feature[]) => write(() => setFeatures(list), d => d.doc('garden/features').set({ list }))
+  const putSeeds = (list: Seed[]) => write(() => setSeeds(list), d => d.doc('garden/seeds').set({ list }))
+
   return { mode, store: {
-    beds: beds ?? [], plants: Object.values(all).flat(), settings, picks, loading: !error && (!beds || !byBed), error: null,
+    beds: beds ?? [], plants, settings, picks, features, seeds, log: entries, loading: !error && (!beds || !byBed), error: null,
     addBed: b => putBed({ ...b, id: crypto.randomUUID() }),
     updateBed: async (id, patch) => { const b = beds?.find(x => x.id === id); return b ? putBed({ ...b, ...patch }) : 'That bed is gone.' },
     removeBed: id => write(
@@ -89,7 +104,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
     },
     addPlants: (rows: NewPlant[]) => {
       const id = rows[0].bed_id
-      return putPlants({ [id]: [...all[id] ?? [], ...rows.map(r => ({ ...r, id: crypto.randomUUID() }))] })
+      return putPlants({ [id]: [...all[id] ?? [], ...rows.map(r => ({ ...r, id: crypto.randomUUID(), created_at: new Date().toISOString() }))] })
     },
     updatePlants: (ids, patch) => change(ids, p => [{ ...p, ...patch }]),
     removePlants: ids => change(ids, () => []),
@@ -97,6 +112,16 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
       const keys = [...picks.filter(k => k !== key), ...on ? [key] : []]
       return write(() => setPicks(keys), d => d.doc('garden/picks').set({ keys }))
     },
-    saveSettings: s => write(() => setSettings(s), d => d.doc('garden/settings').set(s)),
+    saveSettings: ({ learned: _learned, ...s }) => write(() => setSettings(s), d => d.doc('garden/settings').set(s)),
+    addLog: rows => {
+      const next: Record<string, LogEntry[]> = {}
+      for (const r of rows) { const m = r.on_date.slice(0, 7); next[m] = [...next[m] ?? log[m] ?? [], { ...r, id: crypto.randomUUID() }] }
+      return putLog(next)
+    },
+    removeLog: ids => putLog(Object.fromEntries(Object.entries(log).filter(([, l]) => l.some(e => ids.includes(e.id))).map(([m, l]) => [m, l.filter(e => !ids.includes(e.id))]))),
+    saveFeature: f => putFeatures([...features.filter(x => x.id !== f.id), f]),
+    removeFeature: id => putFeatures(features.filter(x => x.id !== id)),
+    saveSeed: s => putSeeds([...seeds.filter(x => x.id !== s.id), s]),
+    removeSeed: id => putSeeds(seeds.filter(x => x.id !== id)),
   } }
 }

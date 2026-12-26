@@ -3,6 +3,7 @@ import type { Bed } from '../lib/types'
 import { fmt, MONTHS } from '../lib/dates'
 import { BedView } from './BedView'
 import { Stepper } from './controls'
+import { FEATURES, featureName } from './FeatureShape'
 import { BedEditor, SettingsEditor } from './editors'
 import { fitBeds, LAYOUTS, nextName, plotOf, type Fitted, type LayoutId } from './gardenLayouts'
 import { GardenPlan } from './GardenPlan'
@@ -10,8 +11,12 @@ import { LayoutPicker } from './LayoutPicker'
 import { PlantPic } from './PlantPic'
 import { cropOf } from './plants'
 import { looksOn } from './svg'
-import { footprint, isMeasured, roomFor, type GardenStore, type Plant } from './types'
+import { bedSun, shady } from './sun'
+import { footprint, isMeasured, roomFor, type Feature, type FeatureKind, type GardenStore, type Plant } from './types'
 import { batchesOf, type GardenYear } from './year'
+
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedId, onBed, openPlant, onOpenPlant }: {
   store: GardenStore; year: GardenYear; canEdit: boolean
@@ -24,18 +29,21 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   const [mode, setMode] = useState<'view' | 'edit' | 'layout'>('view')
   const [trial, setTrial] = useState<{ id: LayoutId; fitted: Fitted } | null>(null)
   const [space, setSpace] = useState<{ w: number; h: number } | null>(null)
-  const [undo, setUndo] = useState<{ beds: Bed[]; plants: Plant[] } | null>(null)
+  const [undo, setUndo] = useState<{ beds: Bed[]; plants: Plant[] } | { feature: Feature | null; id: string } | null>(null)
+  const [featureId, setFeatureId] = useState<string | null>(null)
+  const [shade, setShade] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** Months ahead to look at, or null for everything that is planted or planned. */
   const [ahead, setAhead] = useState<number | null>(null)
   const below = useRef<HTMLDivElement>(null)
-  const { beds, plants, settings } = store
+  const { beds, plants, settings, features } = store
   const plot = space ?? plotOf(settings, beds)
   const measured = beds.filter(isMeasured), unmeasured = beds.filter(b => !isMeasured(b))
   const shown = trial ? trial.fitted.beds.filter(isMeasured) : measured
   const bed = measured.find(b => b.id === bedId) ?? measured[0]
   const [y, m] = year.start.split('-').map(Number)
   const date = ahead === null ? year.now : ahead === 0 ? year.now : `${y + Math.floor((m - 1 + ahead) / 12)}-${String((m - 1 + ahead) % 12 + 1).padStart(2, '0')}-15`
+  const shadeFor = useMemo(() => ({ month: ahead === null ? 5 : year.months[ahead], settings }), [ahead, year.months, settings])
   const looks = useMemo(() => looksOn(ahead ? batchesOf(plants, settings, date) : year.batches, date, ahead === null), [ahead, plants, settings, date, year])
 
   /** Every change to the plan can be taken back once. */
@@ -49,6 +57,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   const change = (id: string, patch: Partial<Bed>) => { const b = beds.find(x => x.id === id); if (b) arrange([{ ...b, ...patch }]) }
   const takeBack = async () => {
     if (!undo) return
+    if ('id' in undo) { const err = undo.feature ? await store.saveFeature(undo.feature) : await store.removeFeature(undo.id); setError(err); if (!err) setUndo(null); return }
     // Plants removed since stay removed, and a new bed that has been planted stays.
     const back = undo.plants.filter(p => plants.some(q => q.id === p.id))
     const gone = beds.filter(b => !undo.beds.some(u => u.id === b.id) && !plants.some(p => p.bed_id === b.id && !back.some(q => q.id === p.id))).map(b => b.id)
@@ -66,8 +75,26 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
     const ok = await arrange([{ id, name: nextName(beds), location: null, size: null, notes: null, sort: Math.max(0, ...beds.map(b => b.sort)) + 1, ...size, x_m: r(at.x), y_m: r(at.y), shape: like?.shape ?? 'rect', edging: like?.edging ?? 'wood' }])
     if (ok) { onBed(id); setMode('edit') }
   }
+  const feature = features.find(f => f.id === featureId)
+  const keepFeature = async (f: Feature | null, id: string) => {
+    const before = features.find(x => x.id === id) ?? null, err = f ? await store.saveFeature(f) : await store.removeFeature(id)
+    setError(err)
+    if (!err) setUndo({ feature: before, id })
+    return !err
+  }
+  const changeFeature = (id: string, patch: Partial<Feature>) => { const f = features.find(x => x.id === id); if (f) keepFeature({ ...f, ...patch }, id) }
+  /** Puts something new in the first clear spot, or the middle when there is none. */
+  const addFeature = async (kind: FeatureKind) => {
+    const k = FEATURES[kind], w = Math.min(k.w, plot.w), h = Math.min(k.h, plot.h), r = (n: number) => Math.round(n * 10) / 10
+    const taken = [...measured.map(b => { const g = footprint(b); return { x: b.x_m, y: b.y_m, ...g } }), ...features.map(f => ({ x: f.x_m, y: f.y_m, w: f.w_m, h: f.h_m }))]
+    let at = { x: (plot.w - w) / 2, y: (plot.h - h) / 2 }
+    search: for (let y = 0; y + h <= plot.h + 0.01; y += 0.2) for (let x = 0; x + w <= plot.w + 0.01; x += 0.2)
+      if (taken.every(t => x >= t.x + t.w + 0.1 || x + w + 0.1 <= t.x || y >= t.y + t.h + 0.1 || y + h + 0.1 <= t.y)) { at = { x, y }; break search }
+    const id = crypto.randomUUID()
+    if (await keepFeature({ id, kind, name: null, x_m: r(at.x), y_m: r(at.y), w_m: w, h_m: h, tall_m: k.tall }, id)) setFeatureId(id)
+  }
   const choose = (id: string) => {
-    onBed(id); onOpenPlant(null)
+    setFeatureId(null); onBed(id); onOpenPlant(null)
     if (mode === 'view') setTimeout(() => below.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30)
   }
   const keepSpace = async () => {
@@ -89,6 +116,8 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   const tried = trial ? looks.map(l => ({ ...l, plant: trial.fitted.moved.find(p => p.id === l.plant.id) ?? l.plant })) : looks
   const f = bed && footprint(bed)
   const outside = measured.filter(b => { const g = footprint(b); return b.x_m + g.w > plot.w + 0.05 || b.y_m + g.h > plot.h + 0.05 })
+  const casts = shady(features).length > 0
+  const inWay = measured.flatMap(b => { const g = footprint(b); return features.filter(f => f.x_m + 0.05 < b.x_m + g.w && f.x_m + f.w_m > b.x_m + 0.05 && f.y_m + 0.05 < b.y_m + g.h && f.y_m + f.h_m > b.y_m + 0.05 && f.kind !== 'tree').map(f => `${b.name} and the ${featureName(f).toLowerCase()}`) })
   return <>
     {planting && <div className="notice planting"><PlantPic crop={cropOf(planting)} size={36} /><span>{bed ? <>Placing <strong>{cropOf(planting).name.toLowerCase()}</strong> in {bed.name}. Tap another bed to use that one.</> : 'Add a bed first, then place your plant.'}</span>
       <button className="btn small" onClick={() => onPlanting(null)}>Cancel</button></div>}
@@ -97,9 +126,9 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
         <div className="row-gap">
           <button className="btn small" onClick={() => setSettingsOpen(true)}>Zone {settings.zone}</button>
           {canEdit && mode === 'view' && <><button className="btn small" onClick={() => setMode('layout')}>Choose a layout</button>
-            {measured.length > 0 && <button className="btn small" onClick={() => setMode('edit')}>Edit beds</button>}</>}
+            {measured.length > 0 && <button className="btn small" onClick={() => setMode('edit')}>Edit plan</button>}</>}
           {canEdit && mode !== 'layout' && <button className="btn small primary" onClick={() => addBed()}>Add bed</button>}
-          {mode === 'edit' && <button className="btn small primary" onClick={() => setMode('view')}>Done</button>}
+          {mode === 'edit' && <button className="btn small primary" onClick={() => { setMode('view'); setFeatureId(null) }}>Done</button>}
         </div></div>
       {mode === 'layout' && <LayoutPicker plot={plot} chosen={trial?.id ?? null} onPlot={(w, h) => setSpace({ w, h })}
         onChoose={(id, slots) => setTrial({ id, fitted: fitBeds(slots, beds, plants) })} onKeep={() => closeLayout(true)} onCancel={() => { if (trial) { setTrial(null); setSpace(null); setMode('view') } else closeLayout(false) }}
@@ -110,9 +139,26 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
         {year.months.map((mo, i) => <button key={i} className={ahead === i ? 'on' : ''} aria-pressed={ahead === i} onClick={() => setAhead(i)}>{i === 0 ? 'Now' : MONTHS[mo]}</button>)}</div>}
 
       <GardenPlan plot={plot} beds={shown} looks={tried} selected={trial ? undefined : bed?.id} onSelect={choose} editing={mode === 'edit'} onChange={change}
-        room={id => roomFor(plants.filter(p => p.bed_id === id))} />
+        room={id => roomFor(plants.filter(p => p.bed_id === id))} features={features} feature={featureId} onFeature={setFeatureId} onFeatureChange={changeFeature} shade={shade && casts && mode !== 'layout' ? shadeFor : null} />
+      {casts && mode !== 'layout' && <div className="shade-bar"><button className={`toggle ${shade ? 'on' : ''}`} aria-pressed={shade} onClick={() => setShade(!shade)}>Show shade</button>
+        {shade && <span className="legend small"><span><i className="sun-key dim" /> 3 to 6 hours of sun</span><span><i className="sun-key dark" /> Under 3 hours</span><span>In {FULL_MONTHS[shadeFor.month]}, without hills around the garden</span></span>}</div>}
 
-      {mode === 'edit' && bed && f && <div className="edit-bar">
+      {mode === 'edit' && <div className="feature-add"><span className="small">Add</span>{(Object.keys(FEATURES) as FeatureKind[]).map(k => <button key={k} className="toggle" onClick={() => addFeature(k)}>{FEATURES[k].name}</button>)}</div>}
+      {mode === 'edit' && feature && <div className="edit-bar">
+        <strong>{featureName(feature)}</strong>
+        <div className="steppers">
+          <Stepper label="Width" value={feature.w_m} min={0.2} max={plot.w} step={0.1} onChange={w_m => changeFeature(feature.id, { w_m })} />
+          <Stepper label="Depth" value={feature.h_m} min={0.2} max={plot.h} step={0.1} onChange={h_m => changeFeature(feature.id, { h_m })} />
+          {FEATURES[feature.kind].shade && <Stepper label="Height" value={feature.tall_m} min={0.5} max={30} step={0.5} onChange={tall_m => changeFeature(feature.id, { tall_m })} />}
+        </div>
+        <div className="toggles">
+          <button className="btn small" onClick={() => changeFeature(feature.id, { w_m: feature.h_m, h_m: feature.w_m, x_m: Math.max(0, Math.min(feature.x_m, plot.w - feature.h_m)), y_m: Math.max(0, Math.min(feature.y_m, plot.h - feature.w_m)) })}>Turn</button>
+          <input className="feature-name" aria-label="Name" placeholder="Name (optional)" key={feature.id} defaultValue={feature.name ?? ''} onBlur={e => { const name = e.target.value.trim() || null; if (name !== feature.name) changeFeature(feature.id, { name }) }} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
+          <button className="btn small danger" onClick={async () => { if (await keepFeature(null, feature.id)) setFeatureId(null) }}>Remove</button></div>
+        <p className="muted small">Drag it to move it, or its corner to resize it.</p></div>}
+      {mode === 'edit' && casts && <label className="north small">The top of the plan faces <select value={String(settings.north)} onChange={async e => setError(await store.saveSettings({ ...settings, north: Number(e.target.value) }))}>{COMPASS.map((c, i) => <option key={c} value={i * 45}>{c}</option>)}</select> <span className="muted">This decides where the shade falls.</span></label>}
+
+      {mode === 'edit' && !feature && bed && f && <div className="edit-bar">
         <strong>{bed.name}</strong>
         <div className="steppers">
           <Stepper label="Length" value={bed.length_m} min={Math.ceil(roomFor(plants.filter(p => p.bed_id === bed.id)).length * 10) / 10} max={50} step={0.1} onChange={length_m => change(bed.id, { length_m })} />
@@ -127,13 +173,14 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
       {mode === 'view' && !measured.length && <div className="empty">No beds yet. Choose a layout for the whole space, or add one bed at a time.</div>}
       {mode === 'view' && ahead !== null && ahead > 0 && !looks.length && <p className="muted small">Nothing in the ground in {MONTHS[year.months[ahead]]} yet.</p>}
       {mode !== 'layout' && outside.length > 0 && <p className="small warn">{outside.map(b => b.name).join(', ')} {outside.length === 1 ? 'sticks' : 'stick'} out of the growing space.</p>}
+      {inWay.length > 0 && mode !== 'layout' && <p className="small warn">On top of each other: {inWay.join(', ')}.</p>}
       {undo && mode !== 'layout' && <div className="undo small"><span>Plan saved.</span><button className="link-btn" onClick={takeBack}>Undo the last change</button></div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {unmeasured.length > 0 && <p className="small muted unmeasured">Not measured yet: {unmeasured.map(b =>
         canEdit ? <button key={b.id} className="btn small" onClick={() => setEditBed(b)}>{b.name}</button> : <span key={b.id}> {b.name}</span>)}</p>}
     </section>
 
-    <div ref={below} className="below">{bed && mode !== 'layout' && <BedView key={bed.id} bed={bed} store={store} year={year} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
+    <div ref={below} className="below">{bed && mode !== 'layout' && <BedView key={bed.id} bed={bed} store={store} year={year} sun={casts ? bedSun(bed, features, settings) : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
       openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} />}</div>
     {ahead !== null && ahead > 0 && <p className="muted small">Showing the beds around {fmt(date, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>}
 

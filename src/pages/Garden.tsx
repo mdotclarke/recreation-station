@@ -8,12 +8,14 @@ import { DocList } from '../components/docs'
 import { Field, Modal, Section, clean, fail } from '../components/ui'
 import { GardenApp } from '../garden/GardenApp'
 import { useGardenStore } from '../garden/store'
+import { useWeather } from '../garden/weather'
 
 const STATUSES: Planting['status'][] = ['planned', 'sown', 'growing', 'harvesting', 'finished']
 
 export default function Garden() {
   const { tasks, canEditArea } = useData()
   const garden = useGardenStore()
+  const weather = useWeather(garden.settings.lat, garden.settings.lon)
   const plantings = useRows<Planting>('garden_plantings', 'crop')
   const [bedF, setBedF] = useState('')
   const [editP, setEditP] = useState<Planting | 'new' | null>(null)
@@ -64,7 +66,7 @@ export default function Garden() {
 
   return (
     <div className="page">
-      <GardenApp store={garden} canEdit={can} extra={[{ id: 'jobs', label: 'Jobs', content: jobs }]} />
+      <GardenApp store={garden} canEdit={can} weather={weather} extra={[{ id: 'jobs', label: 'Jobs', content: jobs }]} />
       {editor}
       {editP && <PlantingEditor p={editP === 'new' ? null : editP} beds={garden.beds} onClose={() => setEditP(null)} onSaved={plantings.reload} />}
     </div>

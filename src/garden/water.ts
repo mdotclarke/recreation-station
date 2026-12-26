@@ -41,6 +41,8 @@ export type Watering = {
   litres?: number
   /** Litres per plant each time, for plants with room of their own. */
   each?: number
+  /** Water used a day, in mm (litres per m²). */
+  use?: number
 }
 
 /** What one planting needs on a date, or null when it isn't in the ground or no longer needs any. */
@@ -57,10 +59,10 @@ export function wateringOn(p: Planted, f: Forecast, s: GardenSettings, day: stri
   const grown = stays ? 1 : f.from ? Math.min(1, Math.max(0, (age / Math.max(1, daysBetween(p.planted_on, f.from)) - 0.2) / 0.5)) : 0.5
   const use = base * (stays && (m < 2 || m > 9) ? 0.4 : settles(crop) ? 0.5 : young + (full - young) * grown)
   // From November to February the soil stays moist from the autumn rain.
-  if (m > 9 || m < 2 || use * 0.9 <= usefulRain(m)) return { need: 'rain' }
-  if (p.method === 'seed' && age < 14) return { need: 'moist', every: 1 }
+  if (m > 9 || m < 2 || use * 0.9 <= usefulRain(m)) return { need: 'rain', use }
+  if (p.method === 'seed' && age < 14) return { need: 'moist', every: 1, use }
   const soak = !stays && age < 14 ? 10 : soakOf(crop), each = Math.round(soak * (Math.min(crop.spacing, 120) / 100) ** 2)
-  return { need: 'soak', every: Math.min(14, Math.max(1, Math.round(soak / use))), litres: soak, each: crop.spacing >= 45 ? Math.max(1, each) : undefined }
+  return { need: 'soak', every: Math.min(14, Math.max(1, Math.round(soak / use))), litres: soak, use, each: crop.spacing >= 45 ? Math.max(1, each) : undefined }
 }
 
 export const RAIN_TEXT = 'Rain usually covers it. Water only if the soil is dry 5 cm down'
