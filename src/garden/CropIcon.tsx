@@ -3,6 +3,9 @@ import type { Crop, Shape } from './crops'
 
 const LEAF = '#5c8a48'
 const SHAPES: Record<Shape, (c: string) => ReactNode> = {
+  stalk: c => <><path d="M10 29L7 9M16 29V6M22 29l3-20" stroke={c} strokeWidth="4.4" strokeLinecap="round" /><path d="M7 12V5M16 9V2M25 12V5" stroke={LEAF} strokeWidth="5" strokeLinecap="round" /></>,
+  flower: c => <><path d="M16 30V18" stroke={LEAF} strokeWidth="2.4" strokeLinecap="round" /><path d="M16 27c4 0 6-2 7-5-4 0-6 2-7 5z" fill={LEAF} /><g fill={c}>{[0, 60, 120, 180, 240, 300].map(a => <ellipse key={a} cx="16" cy="6.5" rx="3.4" ry="5" transform={`rotate(${a} 16 12)`} />)}</g><circle cx="16" cy="12" r="3" fill="#fff6d8" /></>,
+  nut: c => <><path d="M16 29C7 25 5 17 9 12h14c4 5 2 13-7 17z" fill={c} /><path d="M7 13c0-6 18-6 18 0-3 2-15 2-18 0z" fill="#5a4320" fillOpacity=".65" /><path d="M12 17c0 4 1 6 3 8" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.6" strokeLinecap="round" /></>,
   round: c => <><circle cx="16" cy="18" r="10" fill={c} /><path d="M16 9l-5-3 4 1 1-4 1 4 4-1z" fill={LEAF} stroke={LEAF} strokeLinejoin="round" /></>,
   long: c => <><path d="M20 8c7 5 4 20-9 20-5 0-5-3-2-4 7-2 6-8 6-13z" fill={c} /><path d="M14 11c1-4 6-5 8-2M19 8l2-5" fill="none" stroke={LEAF} strokeWidth="2.5" strokeLinecap="round" /></>,
   leaf: c => <><path d="M16 3c9 6 10 16 0 22C6 19 7 9 16 3z" fill={c} /><path d="M16 9v20M16 15l4-3M16 15l-4-3M16 21l5-4M16 21l-5-4" stroke="#fff" strokeOpacity=".7" strokeWidth="1.5" strokeLinecap="round" /></>,

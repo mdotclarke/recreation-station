@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Field, Modal } from '../components/ui'
 import { addDays, fmt, today } from '../lib/dates'
-import { canStart, CROPS, cropOf, OTHER, type Crop, type Method } from './crops'
+import { canStart, lasting, OTHER, type Crop, type Method } from './crops'
+import { CROPS, cropOf } from './plants'
 import { CropIcon } from './CropIcon'
 import { forecast, inWindow, nextWindow } from './forecast'
 import { plantName } from './GardenPlanner'
@@ -35,7 +36,7 @@ export function PlantFields({ d, set, settings }: { d: Draft; set: (patch: Parti
       <Field label={future ? 'Planting date (planned)' : 'Planted on'}><input type="date" value={d.planted_on} onChange={e => set({ planted_on: e.target.value })} /></Field>
       <Field label="How it starts here"><select value={d.method} onChange={e => set({ method: e.target.value as Method })}>
         {canStart(crop, 'seed') && <option value="seed">Sown as seed in the bed</option>}
-        {canStart(crop, 'plant') && <option value="plant">{crop.nursery != null || crop.key === 'other' ? 'Planted out as a young plant' : 'Planted (bulb, tuber or runner)'}</option>}
+        {canStart(crop, 'plant') && <option value="plant">{crop.nursery != null || lasting(crop) || crop.key === 'other' ? 'Planted out as a young plant' : 'Planted (bulb, tuber or runner)'}</option>}
       </select></Field>
       <Field label="Days to harvest on the packet" hint="Optional. Replaces the typical figure for the crop.">
         <input type="number" inputMode="numeric" min={1} max={730} value={d.packet} onChange={e => set({ packet: e.target.value })} /></Field>
@@ -44,15 +45,17 @@ export function PlantFields({ d, set, settings }: { d: Draft; set: (patch: Parti
   </>
 }
 
-export function PlantForm({ bed, spots, store, onClose, onSaved }: {
-  bed: MeasuredBed; spots: Spot[]; store: GardenStore; onClose: () => void; onSaved: () => void
+export function PlantForm({ bed, spots, store, crop: chosen, onClose, onSaved }: {
+  bed: MeasuredBed; spots: Spot[]; store: GardenStore; crop?: string | null; onClose: () => void; onSaved: () => void
 }) {
-  const [d, setD] = useState<Draft>({ crop: '', variety: '', method: 'plant', planted_on: today(), packet: '', notes: '' })
+  const [d, setD] = useState<Draft>({ crop: chosen ?? '', variety: '', method: chosen ? cropOf(chosen).from : 'plant', planted_on: today(), packet: '', notes: '' })
   const [find, setFind] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const set = (patch: Partial<Draft>) => { setD(x => ({ ...x, ...patch })); setError(null) }
-  const list = [...CROPS, OTHER].filter(c => c === OTHER || c.name.toLowerCase().includes(find.trim().toLowerCase()))
+  const saved = (c: Crop) => store.picks.includes(c.key)
+  const list = [...CROPS.filter(saved), ...CROPS.filter(c => !saved(c)), OTHER]
+    .filter(c => c === OTHER || (!c.noBed && `${c.name} ${c.fr}`.toLowerCase().includes(find.trim().toLowerCase())))
 
   const crop = cropOf(d.crop)
   const use = useMemo(() => spreadOut(spots, crop), [spots, crop])
@@ -82,10 +85,10 @@ export function PlantForm({ bed, spots, store, onClose, onSaved }: {
       <button className="btn ghost" onClick={() => set({ crop: '' })}>Back</button><span style={{ flex: 1 }} />
       <button className="btn primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : `Plant ${use.length * perSpot(crop)}`}</button></> : undefined}>
       {!d.crop ? <>
-        <p className="muted small">Dates show when each crop can go outside in zone {store.settings.zone}.</p>
+        <p className="muted small">{store.picks.length > 0 && 'Your saved plants come first. '}Dates show when each one can go outside in zone {store.settings.zone}.</p>
         <input className="search" placeholder="Find a crop" aria-label="Find a crop" value={find} onChange={e => setFind(e.target.value)} />
         <div className="crop-pick">{list.map(c => (
-          <button key={c.key} onClick={() => set({ crop: c.key, method: c.from })}><CropIcon crop={c} size={34} /><span>{c.name}</span>{c !== OTHER && <small>{windowText(c)}</small>}</button>))}</div>
+          <button key={c.key} className={saved(c) ? 'saved' : ''} onClick={() => set({ crop: c.key, method: c.from })}><CropIcon crop={c} size={34} /><span>{c.name}</span>{c !== OTHER && <small>{windowText(c)}</small>}</button>))}</div>
       </> : <div className="form">
         <div className="crop-head"><CropIcon crop={crop} size={40} /><div><strong>{crop.name}</strong>
           <div className="muted small">{perSpot(crop) > 1 ? `${perSpot(crop)} plants to a square, ${crop.spacing} cm apart` : `${crop.spacing} cm apart`}</div></div></div>

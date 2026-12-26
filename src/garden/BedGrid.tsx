@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fmt, today } from '../lib/dates'
-import { cropOf } from './crops'
+import { cropOf } from './plants'
 import { CropIcon } from './CropIcon'
 import { stageOf } from './forecast'
 import { plantName, type Batch } from './GardenPlanner'
@@ -12,9 +12,11 @@ import { CELL_M, gridOf, type GardenStore, type MeasuredBed } from './types'
 const CELL = 54
 
 /** One bed close up: tap empty squares to choose where to plant, tap a plant to see its details. */
-export function BedGrid({ bed, store, canEdit, onEditBed, batches, openId, onOpen }: {
+export function BedGrid({ bed, store, canEdit, onEditBed, batches, openId, onOpen, crop: chosen, onPlanted }: {
   bed: MeasuredBed; store: GardenStore; canEdit: boolean; onEditBed: () => void
   batches: Batch[]; openId: string | null; onOpen: (id: string | null) => void
+  /** Chosen in the catalogue: planting starts with this crop. */
+  crop: string | null; onPlanted: () => void
 }) {
   const [picked, setPicked] = useState<Spot[]>([])
   const [planting, setPlanting] = useState(false)
@@ -94,7 +96,7 @@ export function BedGrid({ bed, store, canEdit, onEditBed, batches, openId, onOpe
         </button></li>
       })}</ul>}
 
-      {planting && <PlantForm bed={bed} spots={picked} store={store} onClose={() => setPlanting(false)} onSaved={() => { setPlanting(false); setPicked([]) }} />}
+      {planting && <PlantForm bed={bed} spots={picked} store={store} crop={chosen} onClose={() => setPlanting(false)} onSaved={() => { setPlanting(false); setPicked([]); onPlanted() }} />}
       {open && openId && <PlantDetails batch={open} id={openId} bed={bed} store={store} canEdit={canEdit} onClose={() => onOpen(null)}
         onMove={() => { setMoving(openId); setPicked([]); onOpen(null) }} />}
     </section>

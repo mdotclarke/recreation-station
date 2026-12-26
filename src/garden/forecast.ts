@@ -1,5 +1,6 @@
-import { addDays, parse } from '../lib/dates'
-import { cropOf, type Crop, type Method } from './crops'
+import { addDays, iso, parse, today } from '../lib/dates'
+import { lasting, type Crop, type Method } from './crops'
+import { cropOf } from './plants'
 import type { GardenSettings } from './types'
 import { zoneOf } from './zones'
 
@@ -41,6 +42,37 @@ export function growingDays(crop: Crop, method: Method, packetDays: number | nul
   return [crop.days[0] + shift, crop.days[1] + shift]
 }
 
+export type Window = { from: string; to: string }
+
+/** This crop's yearly harvest season that starts in the given year, moved for how warm the zone is. */
+function seasonIn(crop: Crop, year: number, offset: number): Window {
+  const [a, b] = crop.season!
+  // Something that crops all year does so in every zone.
+  const allYear = a === '01-01' && b === '12-31'
+  // Seasons are written for zone 8a. Spring comes roughly 5 days later for each °C cooler, and
+  // leaves stop that much sooner in autumn.
+  const later = allYear ? 0 : Math.round((zoneOf('8a').offset - offset) * 5)
+  const leafy = crop.type !== 'fruit' && crop.type !== 'nut' && b >= '09-01'
+  return { from: addDays(`${year}-${a}`, later), to: addDays(`${b < a ? year + 1 : year}-${b}`, leafy ? -later : later) }
+}
+
+/** Every season a lasting plant should give from its planting date, up to `until`. */
+export function seasonsOf(crop: Crop, plantedOn: string, until: string, s: GardenSettings): Window[] {
+  const { offset } = zoneOf(s.zone)
+  // A new plant needs about two months to settle, or its full waiting years, before the first pick.
+  const earliest = crop.wait ? addDays(plantedOn, crop.wait * 365 - 60) : addDays(plantedOn, 60)
+  const out: Window[] = []
+  for (let y = Number(plantedOn.slice(0, 4)) - 1; `${y}` <= until.slice(0, 4); y++) {
+    const w = seasonIn(crop, y, offset)
+    if (w.from > until) break
+    // Leaves can be picked for the rest of a season that is already under way. Fruit waits a year.
+    const joinable = crop.type !== 'fruit' && crop.type !== 'nut' && w.to > addDays(earliest, 14)
+    if (w.from >= earliest) out.push(w)
+    else if (joinable) out.push({ from: earliest, to: w.to })
+  }
+  return out
+}
+
 export type FeedDate = { when: string; what: string; date: string; every?: number }
 export type Forecast = {
   /** First harvest falls between these dates. Null if the crop won't get there. */
@@ -51,21 +83,22 @@ export type Forecast = {
 }
 export type Planted = { crop: string; method: Method; planted_on: string; packet_days: number | null }
 
-export function forecast(p: Planted, s: GardenSettings): Forecast {
+/** For plants that crop every year, this looks at the season under way or next to come on `now`. */
+export function forecast(p: Planted, s: GardenSettings, now = today()): Forecast {
   const crop = cropOf(p.crop)
   const year = Number(p.planted_on.slice(0, 4))
   const { offset } = zoneOf(s.zone)
   const warnings: string[] = []
   let from: string | null, to: string | null
 
+  const yearly = lasting(crop) && !!crop.season
   if (crop.season && !p.packet_days) {
-    // Seasons are written for zone 8a. Spring comes roughly 5 days later for each °C cooler.
-    const later = Math.round((zoneOf('8a').offset - offset) * 5)
-    let y = year
-    while (daysBetween(p.planted_on, `${y}-${crop.season[0]}`) < 60) y++
-    from = addDays(`${y}-${crop.season[0]}`, later); to = addDays(`${y}-${crop.season[1]}`, later)
-    if (crop.key === 'garlic' && Number(p.planted_on.slice(5, 7)) >= 3 && y === year) warnings.push('Spring-planted garlic makes smaller bulbs. October to January is best.')
-    if (crop.key === 'strawberry' && y === year) warnings.push('Expect a light crop in the first summer and a full one the year after.')
+    const seasons = seasonsOf(crop, p.planted_on, `${Math.max(year, Number(now.slice(0, 4))) + (crop.wait ?? 0) + 2}-12-31`, s)
+    const w = (yearly ? seasons.find(x => x.to >= now) : undefined) ?? seasons[0]
+    from = w.from; to = w.to
+    if (crop.key === 'garlic' && Number(p.planted_on.slice(5, 7)) >= 3 && from.startsWith(`${year}`)) warnings.push('Spring-planted garlic makes smaller bulbs. October to January is best.')
+    if (crop.key === 'strawberry' && from.startsWith(`${year}`)) warnings.push('Expect a light crop in the first summer and a full one the year after.')
+    if (crop.wait && w === seasons[0]) warnings.push(`Expect the first real harvest after ${crop.wait === 1 ? 'a full year' : `${crop.wait} years`} in the ground.`)
   } else {
     const [lo, hi] = growingDays(crop, p.method, p.packet_days)
     from = reach(crop, p.planted_on, lo, offset)
@@ -89,16 +122,17 @@ export function forecast(p: Planted, s: GardenSettings): Forecast {
     else if (pickingEnds && pickingEnds > firstFrost) pickingEnds = firstFrost
   } else if (!from) warnings.push('Too cold to reach harvest from this date.')
 
+  if (crop.hardy && Number.parseInt(s.zone) < crop.hardy) warnings.push(`Winter here can be too cold for it. It is hardy to zone ${crop.hardy}.`)
+
   const span = from ? daysBetween(p.planted_on, from) : 0
   const feeds = from ? crop.feeds.map(f => {
     let date = addDays(p.planted_on, Math.round(span * f.at))
-    if (!crop.season) date = reach(crop, p.planted_on, growingDays(crop, p.method, p.packet_days)[0] * f.at, offset) ?? date
+    if (yearly) date = addDays(from!, -Math.round((1 - f.at) * 90))
+    else if (!crop.season) date = reach(crop, p.planted_on, growingDays(crop, p.method, p.packet_days)[0] * f.at, offset) ?? date
     return { when: f.when, what: f.what, every: f.every, date }
   }) : []
   return { from, to, pickingEnds, feeds, warnings }
 }
-
-export type Window = { from: string; to: string }
 
 /**
  * When a crop can go outside in this zone, as dates in the given year (a window may run into the
@@ -148,3 +182,35 @@ export function progress(plantedOn: string, f: Forecast, now: string): number {
   return Math.min(1, daysBetween(plantedOn, now) / Math.max(1, daysBetween(plantedOn, f.from)))
 }
 export { daysBetween }
+
+/** Every stretch between two dates when this planting should give something to pick. */
+export function harvestsBetween(p: Planted, s: GardenSettings, from: string, to: string): Window[] {
+  const crop = cropOf(p.crop)
+  let spans: Window[]
+  if (lasting(crop) && crop.season && !p.packet_days) spans = seasonsOf(crop, p.planted_on, to, s)
+  else {
+    const f = forecast(p, s)
+    spans = f.from && f.pickingEnds ? [{ from: f.from, to: f.pickingEnds }] : []
+  }
+  return spans.filter(w => w.to >= from && w.from <= to)
+}
+
+/** Months (0 to 11) in which this crop can be picked fresh, across all its good planting dates. */
+export function harvestMonths(crop: Crop, s: GardenSettings, now = today()): Set<number> {
+  const out = new Set<number>()
+  const add = (w: Window) => {
+    // A few days at the edge of a month don't make it a harvest month.
+    for (let d = addDays(w.from, 3), i = 0; d <= w.to && i < 24; i++) {
+      out.add(parse(d).getMonth())
+      const x = parse(d); d = iso(new Date(x.getFullYear(), x.getMonth() + 1, 4))
+    }
+  }
+  const year = Number(now.slice(0, 4)) + 1
+  if (crop.season) { add(seasonIn(crop, year, zoneOf(s.zone).offset)); return out }
+  for (const w of outdoorWindows(crop, crop.from, null, s, year))
+    for (let d = w.from; d <= w.to; d = addDays(d, 21)) {
+      const f = forecast({ crop: crop.key, method: crop.from, planted_on: d, packet_days: null }, s, now)
+      if (f.from && f.pickingEnds) add({ from: f.from, to: f.pickingEnds })
+    }
+  return out
+}

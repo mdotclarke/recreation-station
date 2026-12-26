@@ -1,5 +1,5 @@
 import type { Crop } from './crops'
-import { cropOf } from './crops'
+import { cropOf } from './plants'
 import type { Plant } from './types'
 
 export type Spot = { col: number; row: number }

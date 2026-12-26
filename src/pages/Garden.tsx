@@ -6,7 +6,7 @@ import type { Bed, Planting } from '../lib/types'
 import { TaskList, useTaskEditor } from '../components/tasks'
 import { DocList } from '../components/docs'
 import { Field, Modal, Section, clean, fail } from '../components/ui'
-import { GardenPlanner } from '../garden/GardenPlanner'
+import { GardenApp } from '../garden/GardenApp'
 import { useGardenStore } from '../garden/store'
 
 const STATUSES: Planting['status'][] = ['planned', 'sown', 'growing', 'harvesting', 'finished']
@@ -23,17 +23,10 @@ export default function Garden() {
   const list = plantings.rows.filter(p => !bedF || p.bed_id === bedF)
   const bedName = (id: string | null) => garden.beds.find(b => b.id === id)?.name
 
-  return (
-    <div className="page">
-      <header className="page-head">
-        <div><h1>Garden</h1><p className="muted">The one-acre garden: what grows where and when, and what it feeds.</p></div>
-        {can && <button className="btn primary" onClick={() => setEditP('new')}>+ Add to calendar</button>}
-      </header>
-
-      <GardenPlanner store={garden} canEdit={can} />
-
+  const jobs = <>
       <section className="card">
         <div className="card-head"><h3>Crop calendar</h3>
+          {can && <button className="btn small primary" onClick={() => setEditP('new')}>+ Add</button>}
           <select value={bedF} onChange={e => setBedF(e.target.value)}><option value="">All beds</option>
             {garden.beds.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
         <div className="legend small"><span className="lg sow" /> Sow <span className="lg out" /> Plant out <span className="lg harvest" /> Harvest</div>
@@ -57,7 +50,6 @@ export default function Garden() {
         </div>
         {!list.length && <div className="empty">No crops planned yet.</div>}
       </section>
-
       <div className="cols">
         <div className="col">
           <Section title="Garden jobs" action={<button className="btn small" onClick={newTask}>+ Job</button>}>
@@ -68,6 +60,11 @@ export default function Garden() {
           <DocList areaId="garden" title="Garden notes and guides" />
         </div>
       </div>
+    </>
+
+  return (
+    <div className="page">
+      <GardenApp store={garden} canEdit={can} extra={[{ id: 'jobs', label: 'Jobs', content: jobs }]} />
       {editor}
       {editP && <PlantingEditor p={editP === 'new' ? null : editP} beds={garden.beds} onClose={() => setEditP(null)} onSaved={plantings.reload} />}
     </div>

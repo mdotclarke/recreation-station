@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Bed } from '../lib/types'
 import { fmt, today } from '../lib/dates'
-import { cropOf } from './crops'
+import { lasting } from './crops'
+import { cropOf } from './plants'
 import { CropIcon } from './CropIcon'
 import { forecast, nextFeed, type Forecast } from './forecast'
 import { BedGrid } from './BedGrid'
@@ -24,7 +25,11 @@ export function batchesOf(plants: Plant[], settings: GardenSettings): Batch[] {
   return [...groups].map(([id, list]) => ({ id, plants: list, first: list[0], forecast: forecast(list[0], settings) }))
 }
 
-export function GardenPlanner({ store, canEdit }: { store: GardenStore; canEdit: boolean }) {
+export function GardenPlanner({ store, canEdit, planting = null, onPlanting }: {
+  store: GardenStore; canEdit: boolean
+  /** A crop chosen in the catalogue, waiting for squares. */
+  planting?: string | null; onPlanting?: (key: string | null) => void
+}) {
   const [bedId, setBedId] = useState<string | null>(null)
   const [editBed, setEditBed] = useState<Bed | 'new' | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -42,6 +47,8 @@ export function GardenPlanner({ store, canEdit }: { store: GardenStore; canEdit:
     <p className="muted small">{store.error}</p></section>
 
   return <>
+    {planting && <div className="notice planting"><CropIcon crop={cropOf(planting)} size={30} /><span>{bed ? <>Tap squares in a bed for <strong>{cropOf(planting).name.toLowerCase()}</strong>, then Plant.</> : 'Add a bed first, then choose its squares.'}</span>
+      <button className="btn small" onClick={() => onPlanting?.(null)}>Cancel</button></div>}
     <section className="card">
       <div className="card-head"><h3>Garden plan</h3>
         <div className="row-gap">
@@ -56,7 +63,7 @@ export function GardenPlanner({ store, canEdit }: { store: GardenStore; canEdit:
     </section>
 
     {bed && <BedGrid key={bed.id} bed={bed} store={store} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
-      batches={batches.filter(b => b.first.bed_id === bed.id)} openId={openPlant} onOpen={setOpenPlant} />}
+      batches={batches.filter(b => b.first.bed_id === bed.id)} openId={openPlant} onOpen={setOpenPlant} crop={planting} onPlanted={() => onPlanting?.(null)} />}
 
     <Upcoming batches={batches} beds={beds} onOpen={b => { setBedId(b.first.bed_id); setOpenPlant(b.first.id) }} />
 
@@ -70,12 +77,12 @@ function Upcoming({ batches, beds, onOpen }: { batches: Batch[]; beds: Bed[]; on
   const events = batches.flatMap(b => {
     const { forecast: f, first: p } = b
     const out: { date: string; kind: string; text: string; batch: Batch }[] = []
-    if (p.planted_on >= now) out.push({ date: p.planted_on, kind: 'Plant', text: p.method === 'seed' ? 'Sow' : 'Plant out', batch: b })
+    if (p.planted_on >= now) out.push({ date: p.planted_on, kind: 'Plant', text: p.method === 'seed' ? 'Sow' : lasting(cropOf(p.crop)) ? 'Plant' : 'Plant out', batch: b })
     for (const feed of f.feeds) {
       const date = nextFeed(feed, f.pickingEnds, now)
       if (date) out.push({ date, kind: 'Feed', text: feed.what, batch: b })
     }
-    if (f.from && f.from >= now) out.push({ date: f.from, kind: 'Harvest', text: 'First harvest from about now', batch: b })
+    if (f.from && f.from >= now) out.push({ date: f.from, kind: 'Harvest', text: 'Ready from about now', batch: b })
     return out
   }).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8)
   if (!events.length) return null

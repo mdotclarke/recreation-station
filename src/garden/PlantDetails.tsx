@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal } from '../components/ui'
 import { fmt, today } from '../lib/dates'
-import { cropOf } from './crops'
+import { cropOf } from './plants'
 import { CropIcon } from './CropIcon'
 import { daysBetween, growingDays, progress, stageOf } from './forecast'
 import { plantName, type Batch } from './GardenPlanner'

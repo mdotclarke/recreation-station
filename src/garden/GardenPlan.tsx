@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Bed } from '../lib/types'
-import { cropOf } from './crops'
+import { cropOf } from './plants'
 import { gridOf, type MeasuredBed, type Plant, type Result } from './types'
 
 const STEP = 0.5

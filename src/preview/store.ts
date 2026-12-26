@@ -20,6 +20,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   const [beds, setBeds] = useState<Bed[] | null>(null)
   const [byBed, setByBed] = useState<Record<string, Plant[]> | null>(null)
   const [settings, setSettings] = useState<GardenSettings>(DEFAULT_SETTINGS)
+  const [picks, setPicks] = useState<string[]>([])
   const [mode, setMode] = useState<PreviewMode>('connecting')
   const [error, setError] = useState<string | null>(null)
   const db = useRef<Db | null>(null)
@@ -43,6 +44,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
       stops.push(d.collection('beds').onSnapshot(s => { seen('beds', s); setBeds(s.docs.map(x => ({ ...x.data(), id: x.id }) as Bed).sort((a, b) => a.sort - b.sort)) }, lost))
       stops.push(d.collection('bedplants').onSnapshot(s => { seen('plants', s); setByBed(Object.fromEntries(s.docs.map(x => [x.id, (x.data()?.plants ?? []) as Plant[]]))) }, lost))
       stops.push(d.doc('garden/settings').onSnapshot(s => { if (s.exists) setSettings({ ...DEFAULT_SETTINGS, ...s.data() }) }, lost))
+      stops.push(d.doc('garden/picks').onSnapshot(s => { seen('picks', s); setPicks((s.data()?.keys ?? []) as string[]) }, lost))
       setMode('saved')
     }
     start()
@@ -51,7 +53,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
 
   const write = async (local: () => void, remote: (d: Db) => Promise<unknown>) => {
     if (!db.current) { local(); return null }
-    if (fresh.current.size < 2) return 'Still connecting. Try again in a moment.'
+    if (fresh.current.size < 3) return 'Still connecting. Try again in a moment.'
     try { await remote(db.current); return null }
     catch (e) { return `That didn't save: ${(e as { message?: string }).message ?? 'unknown problem'}` }
   }
@@ -64,7 +66,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   const putBed = (b: Bed) => write(() => setBeds(l => [...(l ?? []).filter(x => x.id !== b.id), b].sort((a, c) => a.sort - c.sort)), d => d.doc(`beds/${b.id}`).set(b))
 
   return { mode, store: {
-    beds: beds ?? [], plants: Object.values(all).flat(), settings, loading: !error && (!beds || !byBed), error: null,
+    beds: beds ?? [], plants: Object.values(all).flat(), settings, picks, loading: !error && (!beds || !byBed), error: null,
     addBed: b => putBed({ ...b, id: crypto.randomUUID() }),
     updateBed: async (id, patch) => { const b = beds?.find(x => x.id === id); return b ? putBed({ ...b, ...patch }) : 'That bed is gone.' },
     removeBed: id => write(
@@ -76,6 +78,10 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
     },
     updatePlants: (ids, patch) => change(ids, p => [{ ...p, ...patch }]),
     removePlants: ids => change(ids, () => []),
+    setPick: (key, on) => {
+      const keys = [...picks.filter(k => k !== key), ...on ? [key] : []]
+      return write(() => setPicks(keys), d => d.doc('garden/picks').set({ keys }))
+    },
     saveSettings: s => write(() => setSettings(s), d => d.doc('garden/settings').set(s)),
   } }
 }

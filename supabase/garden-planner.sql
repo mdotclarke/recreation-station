@@ -13,7 +13,7 @@ alter table public.garden_beds
 create table if not exists public.garden_plants (
   id uuid primary key default gen_random_uuid(),
   bed_id uuid not null references public.garden_beds(id) on delete cascade,
-  crop text not null,                  -- a key from src/garden/crops.ts, or 'other'
+  crop text not null,                  -- a key from the plant catalogue (src/garden/plants.ts), or 'other'
   variety text,
   col int not null check (col >= 0),
   "row" int not null check ("row" >= 0),
@@ -34,10 +34,16 @@ create table if not exists public.garden_settings (
   first_frost text not null default '10-20' check (first_frost ~ '^\d\d-\d\d$')
 );
 
+-- Catalogue plants the team has saved for later.
+create table if not exists public.garden_picks (
+  crop text primary key,               -- a key from the plant catalogue
+  added_at timestamptz not null default now()
+);
+
 do $$
 declare t text;
 begin
-  foreach t in array array['garden_plants','garden_settings'] loop
+  foreach t in array array['garden_plants','garden_settings','garden_picks'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "team can read" on public.%I', t);
     execute format('create policy "team can read" on public.%I for select to authenticated using (public.me() is not null)', t);

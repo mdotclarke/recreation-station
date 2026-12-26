@@ -7,7 +7,7 @@
  * the season total in g/m² (soil supply included) from University of Nebraska Extension G945.
  * Crops not in those tables, and the organic feeding wording, use general growing practice.
  */
-export type Shape = 'round' | 'long' | 'leaf' | 'head' | 'root' | 'bulb' | 'pod' | 'gourd' | 'herb' | 'berry' | 'cob' | 'tuber'
+export type Shape = 'stalk' | 'flower' | 'nut' | 'round' | 'long' | 'leaf' | 'head' | 'root' | 'bulb' | 'pod' | 'gourd' | 'herb' | 'berry' | 'cob' | 'tuber'
 export type Method = 'seed' | 'plant'
 export type Feed = {
   /** How far through the time to first harvest this falls: 0 = planting, 1 = first pick. */
@@ -17,7 +17,24 @@ export type Feed = {
   /** Repeat every n days until picking ends. */
   every?: number
 }
-export type Crop = {
+/** What the catalogue shows and filters on, beyond the growing figures. */
+export type Info = {
+  latin: string; fr: string
+  type: 'vegetable' | 'salad' | 'herb' | 'fruit' | 'nut' | 'flower'
+  life: 'annual' | 'perennial' | 'shrub' | 'tree'
+  /** The least light it does well in. */
+  light: 'sun' | 'part' | 'shade'
+  /** Copes with dry soil once established. */
+  dry?: boolean
+  pollinators?: boolean
+  /** Coldest USDA zone it survives outside, for plants that stay in the ground. */
+  hardy?: number
+  /** Months it keeps after picking. */
+  stores?: number
+  parts: string
+  caution?: string
+}
+export type Crop = Partial<Info> & {
   key: string; name: string; family: string; shape: Shape; color: string
   days: [number, number]; from: Method
   /** Days of indoor raising that a transplant saves over sowing in place. Omit if only `from` applies. */
@@ -30,6 +47,10 @@ export type Crop = {
   base: number
   tender: boolean
   spacing: number
+  /** Too big or too wild for a bed: it appears in the catalogue only. */
+  noBed?: boolean
+  /** Years after planting before the first real harvest. */
+  wait?: number
   /** Weeks of picking after the first harvest. */
   picking: number
   demand: 'low' | 'medium' | 'high'
@@ -42,13 +63,13 @@ export type Crop = {
   ready: string
 }
 
-const COMPOST_HEAVY = 'Work in about 5 cm of well-rotted manure or compost (50 litres per m²).'
-const COMPOST_MED = 'Spread about 2 to 3 cm of garden compost (25 litres per m²).'
-const COMPOST_LIGHT = 'A bed composted for the previous crop is enough. Don\'t add fresh manure.'
-const POTASH = 'Comfrey or tomato feed (high potash), watered in'
-const NITRO = 'Nettle feed or pelleted chicken manure (nitrogen)'
+export const COMPOST_HEAVY = 'Work in about 5 cm of well-rotted manure or compost (50 litres per m²).'
+export const COMPOST_MED = 'Spread about 2 to 3 cm of garden compost (25 litres per m²).'
+export const COMPOST_LIGHT = 'A bed composted for the previous crop is enough. Don\'t add fresh manure.'
+export const POTASH = 'Comfrey or tomato feed (high potash), watered in'
+export const NITRO = 'Nettle feed or pelleted chicken manure (nitrogen)'
 
-export const CROPS: Crop[] = [
+export const STAPLES: Crop[] = [
   { key: 'tomato', name: 'Tomato', family: 'Nightshade', shape: 'round', color: '#cf4030', days: [70, 85], from: 'plant', nursery: 50, base: 8, tender: true, spacing: 60, picking: 9, demand: 'high', nitrogen: 22, ph: [6, 6.8], prepare: COMPOST_HEAVY,
     feeds: [{ at: 0.3, when: 'Plants about 30 cm tall', what: NITRO }, { at: 0.6, when: 'First fruits the size of a walnut', what: POTASH, every: 14 }],
     avoid: 'Too much nitrogen gives leaves instead of fruit.', water: 'Deep and even. Irregular watering causes split fruit and blossom end rot.', ready: 'Fully coloured and slightly soft.' },
@@ -138,5 +159,5 @@ export const OTHER: Crop = {
   demand: 'medium', ph: [6, 7], prepare: COMPOST_MED, feeds: [], water: 'Check the seed packet or label.', ready: 'Check the seed packet or label.',
 }
 
-export const cropOf = (key: string): Crop => CROPS.find(c => c.key === key) ?? OTHER
+export const lasting = (c: Crop) => c.life != null && c.life !== 'annual'
 export const canStart = (c: Crop, m: Method) => m === c.from || c.nursery != null || c.key === 'other'

@@ -15,7 +15,7 @@ About 20 minutes, once. You need three free accounts: GitHub (you have it), Supa
    from the Team page.
    This loads the January to November roadmap, areas, onboarding steps, starter crop plan and docs.
 4. Paste [`supabase/garden-planner.sql`](supabase/garden-planner.sql) into another new query and **Run**.
-   This adds the bed planner, and it is safe to run on a database you set up earlier.
+   This adds the garden tables (beds, plants, saved plants), and it is safe to run on a database you set up earlier.
 5. Open **Project Settings → API keys** (or the **Connect** button) and copy:
    - the **Project URL** (`https://xxxx.supabase.co`)
    - the **publishable** (or `anon`) key. Never use the `secret` / `service_role` key in the app.
@@ -74,7 +74,13 @@ cp .env.example .env.local   # then fill in the two values
 npm run dev                  # opens http://localhost:5173
 ```
 
-### The bed planner on its own
+### Jardin Sauvage on its own
 
-`npm run build:planner` builds just the garden bed planner into `dist-planner/`, with sample beds and
-no sign-in or database. It is the version used to try the planner out before the full site is online.
+`npm run build:planner` builds just the garden app (beds, plant catalogue, harvest year and foraging
+guide) into `dist-planner/`, with sample beds and no sign-in or database. It is the version used to try
+it out before the full site is online.
+
+Foraging photos are in `public/foraging/`, with their credits in `src/garden/photos.json`. They come
+from iNaturalist's open data under CC0, CC BY or CC BY-SA licences, so keep the credit next to each one.
+Look at any new photo yourself before adding it, and check that it shows the right species. The map in
+`src/garden/sightings.json` is made from the same data, with the department outline from france-geojson.

@@ -26,13 +26,17 @@ export const DEFAULT_SETTINGS = settingsFor('8a')
 /** Each write resolves to an error message, or null when it worked. */
 export type Result = Promise<string | null>
 export type GardenStore = {
-  beds: Bed[]; plants: Plant[]; settings: GardenSettings; loading: boolean; error: string | null
+  beds: Bed[]; plants: Plant[]; settings: GardenSettings
+  /** Catalogue plants saved for later, by key. */
+  picks: string[]
+  loading: boolean; error: string | null
   addBed: (b: Omit<Bed, 'id'>) => Result
   updateBed: (id: string, patch: Partial<Bed>) => Result
   removeBed: (id: string) => Result
   addPlants: (p: NewPlant[]) => Result
   updatePlants: (ids: string[], patch: Partial<NewPlant>) => Result
   removePlants: (ids: string[]) => Result
+  setPick: (key: string, on: boolean) => Result
   saveSettings: (s: GardenSettings) => Result
 }
 
