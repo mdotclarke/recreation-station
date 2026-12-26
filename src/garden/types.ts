@@ -1,5 +1,6 @@
 import type { Bed } from '../lib/types'
 import type { Method } from './crops'
+import { zoneOf, type ZoneId } from './zones'
 
 /** Garden beds are planted on a grid of 30 cm squares. */
 export const CELL_M = 0.3
@@ -10,12 +11,17 @@ export type Plant = {
 }
 export type NewPlant = Omit<Plant, 'id'>
 export type GardenSettings = {
-  altitude_m: number
+  /** Sets how warm the year is, and the starting point for the frost dates. */
+  zone: ZoneId
   /** Average last spring frost and first autumn frost, as MM-DD. */
   last_frost: string; first_frost: string
 }
-/** Placeholder site values until the garden survey: a valley floor in the Ardèche mountains. */
-export const DEFAULT_SETTINGS: GardenSettings = { altitude_m: 500, last_frost: '05-08', first_frost: '10-20' }
+export const settingsFor = (id: ZoneId): GardenSettings => {
+  const z = zoneOf(id)
+  return { zone: z.id, last_frost: z.last_frost, first_frost: z.first_frost }
+}
+/** Our best guess for the site until someone there confirms it: a valley in the Ardèche mountains. */
+export const DEFAULT_SETTINGS = settingsFor('8a')
 
 /** Each write resolves to an error message, or null when it worked. */
 export type Result = Promise<string | null>

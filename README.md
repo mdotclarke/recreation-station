@@ -6,7 +6,7 @@ garden planner, kitchen suppliers and SOPs, team directory and onboarding.
 - **This week**: your tasks, overdue items, key dates, who's on site, the garden this month.
 - **Roadmap**: phases from January prep to pack-down, tasks as a list or a calendar, filters by area and person.
 - **Areas**: Operations, Host & guest experience, Garden, Kitchen, Education & programme, Site, Business. Each with a lead, team, responsibilities, tasks and docs.
-- **Garden**: bed planner (beds to scale, plants placed on a 30 cm grid, harvest forecasts and feeding dates), month-by-month crop calendar, garden jobs.
+- **Garden**: bed planner (beds to scale, plants placed on a 30 cm grid, a growing zone setting, planting windows, harvest forecasts and feeding dates), month-by-month crop calendar, garden jobs.
 - **Kitchen**: suppliers with order days and lead times, menus, SOPs and chef handover.
 - **Team**: directory, on-site dates, personal onboarding checklists, invite-only access.
 - **Docs**: all SOPs, menus, guides and notes.

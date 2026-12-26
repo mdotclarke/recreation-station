@@ -24,6 +24,8 @@ export type Crop = {
   nursery?: number
   /** Fixed yearly harvest window [from, to] as MM-DD, for crops led by day length rather than warmth. */
   season?: [string, string]
+  /** Fixed outdoor planting windows as MM-DD, used as well as (or, with `season`, instead of) the worked-out one. */
+  windows?: [string, string][]
   /** Growth stops below this mean temperature (°C). */
   base: number
   tender: boolean
@@ -78,9 +80,9 @@ export const CROPS: Crop[] = [
     avoid: 'Strong nitrogen feeds. The roots fix their own.', water: 'Generous from flowering, so the pods set.', ready: 'Pick every 2 to 3 days while the pods are slim.' },
   { key: 'pea', name: 'Pea', family: 'Legume', shape: 'pod', color: '#83b34a', days: [65, 75], from: 'seed', nursery: 14, base: 4, tender: false, spacing: 7.5, picking: 3, demand: 'low', ph: [6, 7], prepare: COMPOST_LIGHT,
     feeds: [], avoid: 'Nitrogen feeds. The roots fix their own.', water: 'At flowering and again as the pods swell.', ready: 'Pods plump but still bright green.' },
-  { key: 'broad-bean', name: 'Broad bean', family: 'Legume', shape: 'pod', color: '#5f8f56', days: [85, 100], from: 'seed', nursery: 14, base: 2, tender: false, spacing: 20, picking: 4, demand: 'low', ph: [6, 7], prepare: COMPOST_LIGHT,
+  { key: 'broad-bean', name: 'Broad bean', family: 'Legume', shape: 'pod', color: '#5f8f56', days: [85, 100], from: 'seed', nursery: 14, windows: [['10-20', '11-30']], base: 2, tender: false, spacing: 20, picking: 4, demand: 'low', ph: [6, 7], prepare: COMPOST_LIGHT,
     feeds: [], avoid: 'Nitrogen feeds. The roots fix their own.', water: 'At flowering if the weather is dry.', ready: 'Pods filled, with seeds up to thumbnail size.' },
-  { key: 'garlic', name: 'Garlic', family: 'Allium', shape: 'bulb', color: '#b59ab0', days: [210, 260], from: 'plant', season: ['06-20', '07-15'], base: 0, tender: false, spacing: 15, picking: 1, demand: 'medium', ph: [6, 7], prepare: COMPOST_MED,
+  { key: 'garlic', name: 'Garlic', family: 'Allium', shape: 'bulb', color: '#b59ab0', days: [210, 260], from: 'plant', season: ['06-20', '07-15'], windows: [['10-01', '01-31']], base: 0, tender: false, spacing: 15, picking: 1, demand: 'medium', ph: [6, 7], prepare: COMPOST_MED,
     feeds: [{ at: 0.5, when: 'As growth restarts in late winter', what: NITRO }, { at: 0.72, when: 'Early to mid spring', what: 'A second light nitrogen feed. Stop once bulbs start to swell' }],
     avoid: 'Fresh manure, and nitrogen after bulbs start swelling.', water: 'Only in dry springs. Stop 3 weeks before lifting.', ready: 'Lower third of the leaves yellow.' },
   { key: 'onion', name: 'Onion', family: 'Allium', shape: 'bulb', color: '#c98b3c', days: [100, 120], from: 'plant', nursery: 45, base: 4, tender: false, spacing: 10, picking: 3, demand: 'medium', nitrogen: 15, ph: [6, 7], prepare: COMPOST_MED,
@@ -126,7 +128,7 @@ export const CROPS: Crop[] = [
   { key: 'parsley', name: 'Parsley', family: 'Carrot', shape: 'herb', color: '#468a3c', days: [70, 90], from: 'seed', nursery: 35, base: 4, tender: false, spacing: 20, picking: 20, demand: 'medium', ph: [6, 7], prepare: COMPOST_MED,
     feeds: [{ at: 1, when: 'Once you start picking', what: 'Dilute nettle or seaweed feed', every: 28 }],
     water: 'Keep moist while it germinates, which can take 4 weeks.', ready: 'Cut outer stems at the base.' },
-  { key: 'strawberry', name: 'Strawberry', family: 'Rose', shape: 'berry', color: '#d63a45', days: [60, 80], from: 'plant', season: ['05-20', '06-30'], base: 0, tender: false, spacing: 35, picking: 0, demand: 'medium', ph: [5.5, 6.5], prepare: COMPOST_MED,
+  { key: 'strawberry', name: 'Strawberry', family: 'Rose', shape: 'berry', color: '#d63a45', days: [60, 80], from: 'plant', season: ['05-20', '06-30'], windows: [['08-01', '09-30'], ['03-01', '04-15']], base: 0, tender: false, spacing: 35, picking: 0, demand: 'medium', ph: [5.5, 6.5], prepare: COMPOST_MED,
     feeds: [{ at: 0.75, when: 'First flowers', what: POTASH, every: 14 }],
     avoid: 'High nitrogen, which gives leaves instead of fruit.', water: 'As fruits swell. Mulch with straw.', ready: 'Red all over, picked in the cool of the morning.' },
 ]

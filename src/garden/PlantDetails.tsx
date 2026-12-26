@@ -38,7 +38,7 @@ export function PlantDetails({ batch, id, bed, store, canEdit, onClose, onMove }
 
   return (
     <Modal title={plantName(p)} onClose={onClose} footer={footer}>
-      {mode === 'edit' ? <div className="form">{scope}<PlantFields d={d} set={x => { setD(o => ({ ...o, ...x })); setError(null) }} /></div>
+      {mode === 'edit' ? <div className="form">{scope}<PlantFields d={d} settings={store.settings} set={x => { setD(o => ({ ...o, ...x })); setError(null) }} /></div>
         : mode === 'clear' ? <div className="form">{scope}
           <button className="btn primary wide" disabled={p.planted_on > now} onClick={() => act(store.updatePlants(ids, { finished_on: now }))}>It's finished: clear and keep the record</button>
           <p className="muted small">The bed remembers what grew here, so the planner can warn you about crop rotation.</p>
@@ -69,8 +69,8 @@ export function PlantDetails({ batch, id, bed, store, canEdit, onClose, onMove }
 
             <h4>Water</h4><p className="small">{crop.water}</p>
             {p.notes && <><h4>Notes</h4><p className="small doc-body">{p.notes}</p></>}
-            <p className="muted small basis">{crop.season && !p.packet_days ? 'The harvest window is the usual season for this crop in France.'
-              : `Based on ${lo} to ${hi} good growing days${p.packet_days ? ' from your packet' : ''}, slowed for cooler months at ${store.settings.altitude_m} m.`} Feeding is general guidance. A soil test comes first.</p>
+            <p className="muted small basis">{crop.season && !p.packet_days ? `The harvest window is the usual season for this crop, adjusted for zone ${store.settings.zone}.`
+              : `Based on ${lo} to ${hi} good growing days${p.packet_days ? ' from your packet' : ''}, slowed for cooler months in zone ${store.settings.zone}.`} Feeding is general guidance. A soil test comes first.</p>
           </>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </Modal>

@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Field, Modal } from '../components/ui'
-import { MONTHS } from '../lib/dates'
+import { fmt, MONTHS, today } from '../lib/dates'
 import type { Bed } from '../lib/types'
-import { gridOf, isMeasured, type GardenStore } from './types'
+import { cropOf } from './crops'
+import { CropIcon } from './CropIcon'
+import { forecast, nextWindow } from './forecast'
+import { gridOf, isMeasured, settingsFor, type GardenStore } from './types'
+import { ZONES, zoneOf } from './zones'
 
 const num = (s: string) => Number(s.replace(',', '.'))
 
@@ -69,21 +73,27 @@ function DayMonth({ label, value, onChange }: { label: string; value: string; on
 }
 
 export function SettingsEditor({ store, canEdit, onClose }: { store: GardenStore; canEdit: boolean; onClose: () => void }) {
-  const [s, setS] = useState({ ...store.settings, altitude: String(store.settings.altitude_m) })
+  const [s, setS] = useState(store.settings)
   const [error, setError] = useState<string | null>(null)
-  const save = async () => {
-    const altitude_m = Math.round(Number(s.altitude))
-    if (!s.altitude || !(altitude_m >= 0 && altitude_m <= 2500)) return setError('Altitude should be between 0 and 2500 metres.')
-    const err = await store.saveSettings({ altitude_m, last_frost: s.last_frost, first_frost: s.first_frost })
-    if (err) setError(err); else onClose()
-  }
+  const zone = zoneOf(s.zone), now = today()
+  const custom = s.last_frost !== zone.last_frost || s.first_frost !== zone.first_frost
+  const save = async () => { const err = await store.saveSettings({ zone: s.zone, last_frost: s.last_frost, first_frost: s.first_frost }); if (err) setError(err); else onClose() }
+  const examples = ['tomato', 'squash', 'carrot'].map(cropOf).map(crop => {
+    const w = nextWindow(crop, crop.from, null, s, now)
+    const planted_on = w && (w.from > now ? w.from : now)
+    return { crop, planted_on, f: planted_on ? forecast({ crop: crop.key, method: crop.from, planted_on, packet_days: null }, s) : null }
+  })
   return (
-    <Modal title="Garden climate" onClose={onClose} footer={canEdit ? <><span style={{ flex: 1 }} /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></> : undefined}>
+    <Modal title="Growing zone" onClose={onClose} footer={canEdit ? <><span style={{ flex: 1 }} /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></> : undefined}>
       <fieldset className="form" disabled={!canEdit}>
-        <p className="muted small">These drive the harvest forecasts and frost warnings. They start as estimates for an Ardèche mountain valley, so ask neighbours or Justin for the real frost dates.</p>
-        <Field label="Altitude (m)" hint="Higher gardens are cooler, so crops take longer."><input inputMode="numeric" value={s.altitude} onChange={e => { setS({ ...s, altitude: e.target.value }); setError(null) }} /></Field>
+        <div className="zones" role="group" aria-label="Hardiness zone">{ZONES.map(z =>
+          <button key={z.id} type="button" className={z.id === s.zone ? 'on' : ''} aria-pressed={z.id === s.zone} onClick={() => setS(settingsFor(z.id))}>{z.id}</button>)}</div>
+        <div><strong>{zone.place}</strong><div className="muted small">Coldest winter nights of {zone.coldest}</div></div>
+        <div className="notice"><ul className="plain zone-eg">{examples.map(({ crop, planted_on, f }) => <li key={crop.key}><CropIcon crop={crop} size={26} />
+          <span><strong>{crop.name}</strong> <span className="small">{planted_on ? <>{crop.from === 'seed' ? 'sow' : 'plant'} outside from {fmt(planted_on)}{f?.from && `, harvest from ${fmt(f.from)}`}</> : 'too cold outside, needs cover'}</span></span></li>)}</ul></div>
         <DayMonth label="Average last spring frost" value={s.last_frost} onChange={v => setS({ ...s, last_frost: v })} />
         <DayMonth label="Average first autumn frost" value={s.first_frost} onChange={v => setS({ ...s, first_frost: v })} />
+        <p className="muted small">{custom ? 'You\'ve set your own frost dates. Choosing a zone again puts its usual dates back.' : 'Changing the zone fills in its usual frost dates. If you know the real ones for the garden, set them here.'} Zones are matched to the Ardèche, so the same number in another country can behave differently.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
       </fieldset>
     </Modal>

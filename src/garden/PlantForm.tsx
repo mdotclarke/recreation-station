@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Field, Modal } from '../components/ui'
-import { fmt, today } from '../lib/dates'
-import { canStart, CROPS, cropOf, OTHER, type Method } from './crops'
+import { addDays, fmt, today } from '../lib/dates'
+import { canStart, CROPS, cropOf, OTHER, type Crop, type Method } from './crops'
 import { CropIcon } from './CropIcon'
-import { forecast } from './forecast'
+import { forecast, inWindow, nextWindow } from './forecast'
 import { plantName } from './GardenPlanner'
 import { crowding, perSpot, spreadOut, type Spot } from './layout'
-import type { GardenStore, MeasuredBed, Plant } from './types'
+import type { GardenSettings, GardenStore, MeasuredBed, Plant } from './types'
 
 export type Draft = { crop: string; variety: string; method: Method; planted_on: string; packet: string; notes: string }
 export const draftRow = (d: Draft) => ({
@@ -21,9 +21,15 @@ export function draftError(d: Draft): string | null {
   return null
 }
 
-export function PlantFields({ d, set }: { d: Draft; set: (patch: Partial<Draft>) => void }) {
+export function PlantFields({ d, set, settings }: { d: Draft; set: (patch: Partial<Draft>) => void; settings: GardenSettings }) {
   const crop = cropOf(d.crop), future = d.planted_on > today()
+  const packet = Number(d.packet) || null
+  const open = d.crop === 'other' && !packet ? null : nextWindow(crop, d.method, packet, settings, today())
+  const go = open && (open.from > today() ? open.from : today())
   return <>
+    {(open || d.crop !== 'other') && <div className="window"><div><strong>{open ? `${d.method === 'seed' ? 'Sow' : 'Plant'} outside ${fmt(open.from)} to ${fmt(open.to)}` : 'Too cold to grow outside'}</strong>
+      <div className="muted small">{open ? 'Best dates for' : 'Needs a greenhouse or tunnel in'} zone {settings.zone}{open && d.method === 'plant' && crop.nursery && `. Start seed indoors around ${fmt(addDays(open.from, -crop.nursery))}`}</div></div>
+      {go && go !== d.planted_on && <button type="button" className="btn small" onClick={() => set({ planted_on: go })}>Use {fmt(go)}</button>}</div>}
     <div className="grid2">
       <Field label={d.crop === 'other' ? 'Plant name' : 'Variety (optional)'}><input value={d.variety} onChange={e => set({ variety: e.target.value })} /></Field>
       <Field label={future ? 'Planting date (planned)' : 'Planted on'}><input type="date" value={d.planted_on} onChange={e => set({ planted_on: e.target.value })} /></Field>
@@ -57,6 +63,11 @@ export function PlantForm({ bed, spots, store, onClose, onSaved }: {
   const f = d.crop && d.planted_on ? forecast({ ...draftRow(d) }, store.settings) : null
   const long = { day: 'numeric', month: 'short', year: 'numeric' } as const
 
+  const windowText = (c: Crop) => {
+    const w = nextWindow(c, c.from, null, store.settings, today())
+    return w ? `${fmt(w.from)} to ${fmt(w.to)}` : 'Under cover'
+  }
+
   const save = async () => {
     const bad = draftError(d)
     if (bad) return setError(bad)
@@ -71,16 +82,18 @@ export function PlantForm({ bed, spots, store, onClose, onSaved }: {
       <button className="btn ghost" onClick={() => set({ crop: '' })}>Back</button><span style={{ flex: 1 }} />
       <button className="btn primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : `Plant ${use.length * perSpot(crop)}`}</button></> : undefined}>
       {!d.crop ? <>
+        <p className="muted small">Dates show when each crop can go outside in zone {store.settings.zone}.</p>
         <input className="search" placeholder="Find a crop" aria-label="Find a crop" value={find} onChange={e => setFind(e.target.value)} />
         <div className="crop-pick">{list.map(c => (
-          <button key={c.key} onClick={() => set({ crop: c.key, method: c.from })}><CropIcon crop={c} size={34} /><span>{c.name}</span></button>))}</div>
+          <button key={c.key} onClick={() => set({ crop: c.key, method: c.from })}><CropIcon crop={c} size={34} /><span>{c.name}</span>{c !== OTHER && <small>{windowText(c)}</small>}</button>))}</div>
       </> : <div className="form">
         <div className="crop-head"><CropIcon crop={crop} size={40} /><div><strong>{crop.name}</strong>
           <div className="muted small">{perSpot(crop) > 1 ? `${perSpot(crop)} plants to a square, ${crop.spacing} cm apart` : `${crop.spacing} cm apart`}</div></div></div>
         {use.length < spots.length && <p className="notice small">This needs {crop.spacing} cm between plants, so it will use {use.length} of your {spots.length} squares.</p>}
-        <PlantFields d={d} set={set} />
+        <PlantFields d={d} set={set} settings={store.settings} />
         {f && <div className="notice"><strong>{f.from && f.to ? `First harvest about ${fmt(f.from, long)} to ${fmt(f.to, long)}` : 'Not expected to reach harvest'}</strong>
           {f.warnings.map(w => <p key={w} className="small warn">{w}</p>)}
+          {!f.warnings.length && d.crop !== 'other' && !inWindow(crop, draftRow(d), store.settings) && <p className="small warn">Outside the best dates for zone {store.settings.zone}.</p>}
           {close.length > 0 && <p className="small warn">Close to {names(close)}, so they may crowd each other.</p>}
           {before.length > 0 && <p className="small warn">{names(before)} from the same family ({crop.family.toLowerCase()}) grew in this bed recently. Another bed lowers the risk of disease.</p>}
         </div>}

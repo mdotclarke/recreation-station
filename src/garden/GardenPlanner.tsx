@@ -45,7 +45,7 @@ export function GardenPlanner({ store, canEdit }: { store: GardenStore; canEdit:
     <section className="card">
       <div className="card-head"><h3>Garden plan</h3>
         <div className="row-gap">
-          <button className="btn small" onClick={() => setSettingsOpen(true)}>Climate</button>
+          <button className="btn small" onClick={() => setSettingsOpen(true)}>Zone {settings.zone}</button>
           {canEdit && <button className="btn small primary" onClick={() => setEditBed('new')}>+ Bed</button>}
         </div></div>
       {measured.length

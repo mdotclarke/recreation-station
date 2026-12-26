@@ -29,7 +29,7 @@ create unique index if not exists garden_plants_spot on public.garden_plants (be
 
 create table if not exists public.garden_settings (
   id int primary key default 1 check (id = 1),
-  altitude_m int not null default 500 check (altitude_m between 0 and 2500),
+  zone text not null default '8a' check (zone in ('7a','7b','8a','8b','9a','9b','10a')),
   last_frost text not null default '05-08' check (last_frost ~ '^\d\d-\d\d$'),
   first_frost text not null default '10-20' check (first_frost ~ '^\d\d-\d\d$')
 );

@@ -30,6 +30,6 @@ export function useGardenStore(): GardenStore {
     addPlants: p => run(plantsT().insert(p), plants.reload),
     updatePlants: (ids, patch) => run(plantsT().update(patch).in('id', ids), plants.reload),
     removePlants: ids => run(plantsT().delete().in('id', ids), plants.reload),
-    saveSettings: s => run(supabase.from('garden_settings').upsert({ id: 1, altitude_m: s.altitude_m, last_frost: s.last_frost, first_frost: s.first_frost }), settings.reload),
+    saveSettings: s => run(supabase.from('garden_settings').upsert({ id: 1, zone: s.zone, last_frost: s.last_frost, first_frost: s.first_frost }), settings.reload),
   }
 }
