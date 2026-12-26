@@ -19,7 +19,11 @@ export type Doc = {
   id: string; title: string; kind: 'sop' | 'menu' | 'guide' | 'notes'; area_id: string | null
   body: string; updated_by: string | null; updated_at: string
 }
-export type Bed = { id: string; name: string; location: string | null; size: string | null; notes: string | null; sort: number }
+export type Bed = {
+  id: string; name: string; location: string | null; size: string | null; notes: string | null; sort: number
+  /** Measurements and position on the garden plan, in metres. Null until the bed is measured. */
+  length_m: number | null; width_m: number | null; x_m: number; y_m: number; rotated: boolean
+}
 export type Planting = {
   id: string; bed_id: string | null; crop: string; variety: string | null
   sow_month: number | null; plant_out_month: number | null; harvest_from_month: number | null; harvest_to_month: number | null

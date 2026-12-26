@@ -6,33 +6,36 @@ import type { Bed, Planting } from '../lib/types'
 import { TaskList, useTaskEditor } from '../components/tasks'
 import { DocList } from '../components/docs'
 import { Field, Modal, Section, clean, fail } from '../components/ui'
+import { GardenPlanner } from '../garden/GardenPlanner'
+import { useGardenStore } from '../garden/store'
 
 const STATUSES: Planting['status'][] = ['planned', 'sown', 'growing', 'harvesting', 'finished']
 
 export default function Garden() {
   const { tasks, canEditArea } = useData()
-  const beds = useRows<Bed>('garden_beds', 'sort')
+  const garden = useGardenStore()
   const plantings = useRows<Planting>('garden_plantings', 'crop')
   const [bedF, setBedF] = useState('')
   const [editP, setEditP] = useState<Planting | 'new' | null>(null)
-  const [editB, setEditB] = useState<Bed | 'new' | null>(null)
   const { editor, openTask, newTask } = useTaskEditor({ area_id: 'garden' })
   const can = canEditArea('garden')
   const month = parse(today()).getMonth() + 1
   const list = plantings.rows.filter(p => !bedF || p.bed_id === bedF)
-  const bedName = (id: string | null) => beds.rows.find(b => b.id === id)?.name
+  const bedName = (id: string | null) => garden.beds.find(b => b.id === id)?.name
 
   return (
     <div className="page">
       <header className="page-head">
         <div><h1>Garden</h1><p className="muted">The one-acre garden: what grows where and when, and what it feeds.</p></div>
-        {can && <button className="btn primary" onClick={() => setEditP('new')}>+ Add crop</button>}
+        {can && <button className="btn primary" onClick={() => setEditP('new')}>+ Add to calendar</button>}
       </header>
+
+      <GardenPlanner store={garden} canEdit={can} />
 
       <section className="card">
         <div className="card-head"><h3>Crop calendar</h3>
-          <select value={bedF} onChange={e => setBedF(e.target.value)}><option value="">All zones</option>
-            {beds.rows.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+          <select value={bedF} onChange={e => setBedF(e.target.value)}><option value="">All beds</option>
+            {garden.beds.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
         <div className="legend small"><span className="lg sow" /> Sow <span className="lg out" /> Plant out <span className="lg harvest" /> Harvest</div>
         <div className="crop-grid-wrap">
           <table className="crop-grid">
@@ -40,7 +43,7 @@ export default function Garden() {
             <tbody>{list.map(p => (
               <tr key={p.id} onClick={() => can && setEditP(p)} className={can ? 'clickable' : ''}>
                 <td><strong>{p.crop}</strong>{p.variety && <span className="muted small"> {p.variety}</span>}
-                  <div className="muted small">{bedName(p.bed_id) ?? 'No zone'} · {p.status}{p.for_kitchen ? ' · kitchen' : ''}</div></td>
+                  <div className="muted small">{bedName(p.bed_id) ?? 'No bed'} · {p.status}{p.for_kitchen ? ' · kitchen' : ''}</div></td>
                 {MONTHS.map((_, i) => {
                   const m = i + 1
                   const h = monthInRange(m, p.harvest_from_month, p.harvest_to_month)
@@ -60,22 +63,13 @@ export default function Garden() {
           <Section title="Garden jobs" action={<button className="btn small" onClick={newTask}>+ Job</button>}>
             <TaskList tasks={tasks.filter(t => t.area_id === 'garden' && t.status !== 'done')} onOpen={openTask} showArea={false} empty="No open garden jobs." />
           </Section>
-          <DocList areaId="garden" title="Garden notes and guides" />
         </div>
-        <div className="col narrow">
-          <Section title="Zones and beds" action={can ? <button className="btn small" onClick={() => setEditB('new')}>+ Zone</button> : undefined}>
-            <ul className="plain">{beds.rows.map(b => (
-              <li key={b.id} className={can ? 'clickable' : ''} onClick={() => can && setEditB(b)}>
-                <strong>{b.name}</strong>{b.size && <span className="muted"> · {b.size}</span>}
-                {b.location && <div className="muted small">{b.location}</div>}
-                {b.notes && <div className="muted small">{b.notes}</div>}
-              </li>))}</ul>
-          </Section>
+        <div className="col">
+          <DocList areaId="garden" title="Garden notes and guides" />
         </div>
       </div>
       {editor}
-      {editP && <PlantingEditor p={editP === 'new' ? null : editP} beds={beds.rows} onClose={() => setEditP(null)} onSaved={plantings.reload} />}
-      {editB && <BedEditor b={editB === 'new' ? null : editB} count={beds.rows.length} onClose={() => setEditB(null)} onSaved={beds.reload} />}
+      {editP && <PlantingEditor p={editP === 'new' ? null : editP} beds={garden.beds} onClose={() => setEditP(null)} onSaved={plantings.reload} />}
     </div>
   )
 }
@@ -106,7 +100,7 @@ function PlantingEditor({ p, beds, onClose, onSaved }: { p: Planting | null; bed
         <div className="grid2">
           <Field label="Crop"><input value={d.crop ?? ''} onChange={e => set('crop', e.target.value)} /></Field>
           <Field label="Variety"><input value={d.variety ?? ''} onChange={e => set('variety', e.target.value)} /></Field>
-          <Field label="Zone"><select value={d.bed_id ?? ''} onChange={e => set('bed_id', e.target.value)}>
+          <Field label="Bed"><select value={d.bed_id ?? ''} onChange={e => set('bed_id', e.target.value)}>
             <option value="">None</option>{beds.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
           <Field label="Status"><select value={d.status} onChange={e => set('status', e.target.value)}>
             {STATUSES.map(s => <option key={s}>{s}</option>)}</select></Field>
@@ -117,34 +111,6 @@ function PlantingEditor({ p, beds, onClose, onSaved }: { p: Planting | null; bed
         </div>
         <label className="checkbox"><input type="checkbox" checked={!!d.for_kitchen} onChange={e => set('for_kitchen', e.target.checked)} /> Grown for the kitchen</label>
         <Field label="Notes"><textarea rows={3} value={d.notes ?? ''} onChange={e => set('notes', e.target.value)} /></Field>
-      </div>
-    </Modal>
-  )
-}
-
-function BedEditor({ b, count, onClose, onSaved }: { b: Bed | null; count: number; onClose: () => void; onSaved: () => void }) {
-  const [d, setD] = useState<Partial<Bed>>(b ?? { name: '', sort: count + 1 })
-  const save = async () => {
-    if (!d.name?.trim()) return alert('Name the zone')
-    const { id: _id, ...row } = clean(d as Record<string, unknown>)
-    const res = b ? await supabase.from('garden_beds').update(row).eq('id', b.id) : await supabase.from('garden_beds').insert(row)
-    if (!fail(res.error)) { onSaved(); onClose() }
-  }
-  const remove = async () => {
-    if (!b || !confirm(`Remove ${b.name}? Crops in it stay, without a zone.`)) return
-    if (!fail((await supabase.from('garden_beds').delete().eq('id', b.id)).error)) { onSaved(); onClose() }
-  }
-  return (
-    <Modal title={b ? b.name : 'New zone'} onClose={onClose} footer={<>
-      {b && <button className="btn danger ghost" onClick={remove}>Remove</button>}<span style={{ flex: 1 }} />
-      <button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></>}>
-      <div className="form">
-        <Field label="Name"><input value={d.name ?? ''} onChange={e => setD({ ...d, name: e.target.value })} /></Field>
-        <div className="grid2">
-          <Field label="Where"><input value={d.location ?? ''} onChange={e => setD({ ...d, location: e.target.value })} /></Field>
-          <Field label="Size"><input value={d.size ?? ''} onChange={e => setD({ ...d, size: e.target.value })} placeholder="e.g. 10 × 1.2 m" /></Field>
-        </div>
-        <Field label="Notes"><textarea rows={3} value={d.notes ?? ''} onChange={e => setD({ ...d, notes: e.target.value })} /></Field>
       </div>
     </Modal>
   )

@@ -70,13 +70,15 @@ export function useData(): Data {
 export function useRows<T>(table: string, order?: string) {
   const [rows, setRows] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const load = useCallback(async () => {
     let q = supabase.from(table).select('*')
     if (order) q = q.order(order)
-    const { data } = await q
+    const { data, error } = await q
+    setError(error?.message ?? null)
     setRows((data ?? []) as T[])
     setLoading(false)
   }, [table, order])
   useEffect(() => { load() }, [load])
-  return { rows, loading, reload: load }
+  return { rows, loading, error, reload: load }
 }

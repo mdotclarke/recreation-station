@@ -1,0 +1,35 @@
+import { useRows } from '../lib/data'
+import { supabase } from '../lib/supabase'
+import type { Bed } from '../lib/types'
+import { DEFAULT_SETTINGS, type GardenSettings, type GardenStore, type Plant } from './types'
+
+/** The planner's data in the team database. The tables come from supabase/garden-planner.sql. */
+export function useGardenStore(): GardenStore {
+  const beds = useRows<Bed>('garden_beds', 'sort')
+  const plants = useRows<Plant>('garden_plants', 'planted_on')
+  const settings = useRows<GardenSettings>('garden_settings')
+
+  const run = async (q: PromiseLike<{ error: { message: string } | null }>, reload: () => Promise<void>) => {
+    const { error } = await q
+    if (error) return error.message
+    await reload()
+    return null
+  }
+  const bedsT = () => supabase.from('garden_beds'), plantsT = () => supabase.from('garden_plants')
+  return {
+    beds: beds.rows, plants: plants.rows, settings: settings.rows[0] ?? DEFAULT_SETTINGS,
+    loading: beds.loading || plants.loading || settings.loading,
+    error: beds.error ?? plants.error ?? settings.error,
+    addBed: b => run(bedsT().insert(b), beds.reload),
+    updateBed: (id, patch) => run(bedsT().update(patch).eq('id', id), beds.reload),
+    removeBed: async id => {
+      const err = await run(bedsT().delete().eq('id', id), beds.reload)
+      if (!err) await plants.reload()
+      return err
+    },
+    addPlants: p => run(plantsT().insert(p), plants.reload),
+    updatePlants: (ids, patch) => run(plantsT().update(patch).in('id', ids), plants.reload),
+    removePlants: ids => run(plantsT().delete().in('id', ids), plants.reload),
+    saveSettings: s => run(supabase.from('garden_settings').upsert({ id: 1, altitude_m: s.altitude_m, last_frost: s.last_frost, first_frost: s.first_frost }), settings.reload),
+  }
+}

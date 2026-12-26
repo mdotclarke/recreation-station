@@ -14,7 +14,9 @@ About 20 minutes, once. You need three free accounts: GitHub (you have it), Supa
    who may sign in. Justin and Catherine are optional; leave them as `null` and add them later
    from the Team page.
    This loads the January to November roadmap, areas, onboarding steps, starter crop plan and docs.
-4. Open **Project Settings → API keys** (or the **Connect** button) and copy:
+4. Paste [`supabase/garden-planner.sql`](supabase/garden-planner.sql) into another new query and **Run**.
+   This adds the bed planner, and it is safe to run on a database you set up earlier.
+5. Open **Project Settings → API keys** (or the **Connect** button) and copy:
    - the **Project URL** (`https://xxxx.supabase.co`)
    - the **publishable** (or `anon`) key. Never use the `secret` / `service_role` key in the app.
 
@@ -71,3 +73,8 @@ npm install
 cp .env.example .env.local   # then fill in the two values
 npm run dev                  # opens http://localhost:5173
 ```
+
+### The bed planner on its own
+
+`npm run build:planner` builds just the garden bed planner into `dist-planner/`, with sample beds and
+no sign-in or database. It is the version used to try the planner out before the full site is online.
