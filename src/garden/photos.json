@@ -1104,5 +1104,336 @@
 "id": 408890911,
 "shows": "Leaves in pairs"
 }
+],
+"cep": [
+{
+"file": "cep-1.webp",
+"by": "Michael Hennig",
+"licence": "CC0",
+"id": 227200555,
+"shows": "Whole mushroom, with its pale stem"
+},
+{
+"file": "cep-2.webp",
+"by": "zappapy",
+"licence": "CC0",
+"id": 102756550,
+"shows": "Fat stem and pale young pores"
+}
+],
+"summer-cep": [
+{
+"file": "summer-cep-1.webp",
+"by": "sandravanaalst",
+"licence": "CC BY 4.0",
+"id": 44465518,
+"shows": "White pores and netted stem"
+},
+{
+"file": "summer-cep-2.webp",
+"by": "bogsuckers",
+"licence": "CC BY 4.0",
+"id": 226932422,
+"shows": "Cracked cap in dry weather"
+}
+],
+"bronze-cep": [
+{
+"file": "bronze-cep-1.webp",
+"by": "Cyril Buslaitue",
+"licence": "CC0",
+"id": 26939651,
+"shows": "Dark, almost black cap"
+},
+{
+"file": "bronze-cep-2.webp",
+"by": "bogsuckers",
+"licence": "CC BY 4.0",
+"id": 227404318,
+"shows": "White pores and brown stem"
+}
+],
+"girolle": [
+{
+"file": "girolle-1.webp",
+"by": "Donald Davesne",
+"licence": "CC BY 4.0",
+"id": 165669982,
+"shows": "Ridges running down the stem"
+},
+{
+"file": "girolle-2.webp",
+"by": "Wouter Van Landuyt",
+"licence": "CC0",
+"id": 152156599,
+"shows": "Egg-yellow and funnel-shaped"
+}
+],
+"winter-chanterelle": [
+{
+"file": "winter-chanterelle-1.webp",
+"by": "Julien Renoult",
+"licence": "CC BY 4.0",
+"id": 173089120,
+"shows": "Grey ridges and hollow yellow stem"
+}
+],
+"black-trumpet": [
+{
+"file": "black-trumpet-1.webp",
+"by": "Gergely Nigg",
+"licence": "CC BY 4.0",
+"id": 91761702,
+"shows": "Black hollow funnels"
+},
+{
+"file": "black-trumpet-2.webp",
+"by": "Nefol",
+"licence": "CC BY 4.0",
+"id": 166966209,
+"shows": "Well hidden in dead leaves"
+}
+],
+"hedgehog": [
+{
+"file": "hedgehog-1.webp",
+"by": "Patrick Meurin",
+"licence": "CC BY 4.0",
+"id": 152565746,
+"shows": "Spines under the cap"
+}
+],
+"parasol": [
+{
+"file": "parasol-1.webp",
+"by": "A. Johann",
+"licence": "CC BY 4.0",
+"id": 161284827,
+"shows": "Loose double ring and white gills"
+},
+{
+"file": "parasol-2.webp",
+"by": "Benoit NABHOLZ",
+"licence": "CC BY-SA 4.0",
+"id": 55468054,
+"shows": "Young, with a snakeskin stem"
+}
+],
+"morel": [
+{
+"file": "morel-1.webp",
+"by": "Jason Grant",
+"licence": "CC BY 4.0",
+"id": 39014202,
+"shows": "Honeycomb caps"
+},
+{
+"file": "morel-2.webp",
+"by": "Drepanostoma",
+"licence": "CC BY 4.0",
+"id": 11890779,
+"shows": "Cut open: hollow from tip to foot"
+}
+],
+"shaggy-inkcap": [
+{
+"file": "shaggy-inkcap-1.webp",
+"by": "claudeheidt",
+"licence": "CC BY 4.0",
+"id": 162237834,
+"shows": "Young, the stage to pick"
+},
+{
+"file": "shaggy-inkcap-2.webp",
+"by": "Harrison J Elkins",
+"licence": "CC BY 4.0",
+"id": 55967162,
+"shows": "Turning to ink, too old"
+}
+],
+"saffron-milkcap": [
+{
+"file": "saffron-milkcap-1.webp",
+"by": "Cyril Buslaitue",
+"licence": "CC0",
+"id": 102655677,
+"shows": "Orange gills and green stains"
+},
+{
+"file": "saffron-milkcap-2.webp",
+"by": "A. Johann",
+"licence": "CC BY 4.0",
+"id": 162614089,
+"shows": "Cap from above"
+}
+],
+"beefsteak": [
+{
+"file": "beefsteak-1.webp",
+"by": "Alexis_lsu",
+"licence": "CC0",
+"id": 228392742,
+"shows": "Growing from a trunk"
+},
+{
+"file": "beefsteak-2.webp",
+"by": "bogsuckers",
+"licence": "CC BY 4.0",
+"id": 228460201,
+"shows": "Red, juicy surface"
+}
+],
+"fairy-ring": [
+{
+"file": "fairy-ring-1.webp",
+"by": "gerardbertrand",
+"licence": "CC BY 4.0",
+"id": 216515868,
+"shows": "Widely spaced gills"
+},
+{
+"file": "fairy-ring-2.webp",
+"by": "Florent",
+"licence": "CC0",
+"id": 100104855,
+"shows": "A group in grass"
+}
+],
+"caesar": [
+{
+"file": "caesar-1.webp",
+"by": "Adrien Nouailhane",
+"licence": "CC BY 4.0",
+"id": 101719362,
+"shows": "Yellow gills and stem, white bag"
+},
+{
+"file": "caesar-2.webp",
+"by": "Roland Godon",
+"licence": "CC BY 4.0",
+"id": 164566798,
+"shows": "Older cap with a grooved edge"
+}
+],
+"death-cap": [
+{
+"file": "death-cap-1.webp",
+"by": "Donald Davesne",
+"licence": "CC BY 4.0",
+"id": 165373610,
+"shows": "White bag at the foot"
+},
+{
+"file": "death-cap-2.webp",
+"by": "Natur-Mensch-Beton",
+"licence": "CC BY-SA 4.0",
+"id": 167890262,
+"shows": "Pale form"
+}
+],
+"olive": [
+{
+"file": "olive-1.webp",
+"by": "Ben Costamagna",
+"licence": "CC BY 4.0",
+"id": 102048877,
+"shows": "True gills and joined stems"
+},
+{
+"file": "olive-2.webp",
+"by": "Yves Bas",
+"licence": "CC BY 4.0",
+"id": 101723999,
+"shows": "In a tight clump"
+}
+],
+"false-chanterelle": [
+{
+"file": "false-chanterelle-1.webp",
+"by": "Gilles San Martin",
+"licence": "CC BY-SA 4.0",
+"id": 61795794,
+"shows": "Thin, crowded gills"
+},
+{
+"file": "false-chanterelle-2.webp",
+"by": "Natur-Mensch-Beton",
+"licence": "CC BY-SA 4.0",
+"id": 167118110,
+"shows": "Forked gills"
+}
+],
+"satan": [
+{
+"file": "satan-1.webp",
+"by": "Alessia Guggisberg",
+"licence": "CC BY 4.0",
+"id": 229502985,
+"shows": "Pale cap and red stem"
+},
+{
+"file": "satan-2.webp",
+"by": "Paweł Zuzelski",
+"licence": "CC BY 4.0",
+"id": 97469708,
+"shows": "Red pores"
+}
+],
+"bitter-bolete": [
+{
+"file": "bitter-bolete-1.webp",
+"by": "Sigrid Jakob",
+"licence": "CC0",
+"id": 45234799,
+"shows": "Pinkish pores"
+},
+{
+"file": "bitter-bolete-2.webp",
+"by": "Patrick Meurin",
+"licence": "CC BY 4.0",
+"id": 147903902,
+"shows": "Dark net on the stem"
+}
+],
+"false-morel": [
+{
+"file": "false-morel-1.webp",
+"by": "dcourtine",
+"licence": "CC BY 4.0",
+"id": 203025699,
+"shows": "Cap folded like a brain"
+}
+],
+"common-inkcap": [
+{
+"file": "common-inkcap-1.webp",
+"by": "Jason Grant",
+"licence": "CC BY 4.0",
+"id": 100904520,
+"shows": "Grey clump"
+},
+{
+"file": "common-inkcap-2.webp",
+"by": "Crap Fou",
+"licence": "CC BY 4.0",
+"id": 54713688,
+"shows": "Young caps"
+}
+],
+"fly-agaric": [
+{
+"file": "fly-agaric-1.webp",
+"by": "Tavenetat Kevin",
+"licence": "CC BY 4.0",
+"id": 97467883,
+"shows": "White gills and stem"
+},
+{
+"file": "fly-agaric-2.webp",
+"by": "Benoit NABHOLZ",
+"licence": "CC BY-SA 4.0",
+"id": 55468152,
+"shows": "Orange form, with few warts left"
+}
 ]
 }
