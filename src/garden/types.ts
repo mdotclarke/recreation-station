@@ -61,12 +61,16 @@ export const settingsFor = (id: ZoneId): GardenSettings => {
 /** Our best guess for the site until someone there confirms it: a valley in the Ardèche mountains. */
 export const DEFAULT_SETTINGS = settingsFor('8a')
 
+/** Plants kept together under a name, such as Spring. A plant can be in several. */
+export type PlantSet = { id: string; name: string; crops: string[]; sort: number }
+
 /** Each write resolves to an error message, or null when it worked. */
 export type Result = Promise<string | null>
 export type GardenStore = {
   beds: Bed[]; plants: Plant[]; settings: GardenSettings
   /** Catalogue plants saved for later, by key. */
   picks: string[]
+  sets: PlantSet[]
   log: LogEntry[]; features: Feature[]; seeds: Seed[]
   loading: boolean; error: string | null
   addBed: (b: Omit<Bed, 'id'>) => Result
@@ -86,6 +90,8 @@ export type GardenStore = {
   removeFeature: (id: string) => Result
   saveSeed: (s: Seed) => Result
   removeSeed: (id: string) => Result
+  saveSet: (s: PlantSet) => Result
+  removeSet: (id: string) => Result
 }
 
 export type MeasuredBed = Bed & { length_m: number; width_m: number }

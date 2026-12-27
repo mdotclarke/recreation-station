@@ -79,6 +79,7 @@ export function PlantSheet({ batches, onBatch, onPair, crop, months, store, canE
   batches: Batch[]; onBatch: (b: Batch) => void; onPair: (key: string) => void
   crop: Crop; months: Set<number>; store: GardenStore; canEdit: boolean; onClose: () => void; onSave: () => void; onPlant: () => void; onForage: () => void
 }) {
+  const [error, setError] = useState<string | null>(null)
   const saved = store.picks.includes(crop.key), wild = wildOf(crop.key), photo = photosOf(crop.key)[0]
   const w = nextWindow(crop, crop.from, null, store.settings, today())
   const cold = crop.hardy && Number.parseInt(store.settings.zone) < crop.hardy
@@ -105,6 +106,9 @@ export function PlantSheet({ batches, onBatch, onPair, crop, months, store, canE
       <p className="small"><strong>Ready when:</strong> {crop.ready}</p>
       {crop.caution && <p className="notice small">{crop.caution}</p>}
       {(crop.dry || crop.pollinators) && <p className="small">{[crop.dry && 'Handles drought once settled.', crop.pollinators && 'Its flowers feed bees and other pollinators.'].filter(Boolean).join(' ')}</p>}
+      {canEdit && !crop.noBed && store.sets.length > 0 && <><h4>Your sets</h4><div className="toggles">{store.sets.map(s => { const on = s.crops.includes(crop.key)
+        return <button key={s.id} className={`toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={async () => setError(await store.saveSet({ ...s, crops: on ? s.crops.filter(k => k !== crop.key) : [...s.crops, crop.key] }))}>{on ? '✓ ' : ''}{s.name}</button> })}</div>
+        {error && <p className="form-error" role="alert">{error}</p>}</>}
       <Neighbours crop={crop} onPick={onPair} />
       {wild && <p className="small"><button className="link-btn" onClick={onForage}>How to recognise it in the wild</button></p>}
     </Modal>

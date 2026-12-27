@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useRows } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import type { Bed } from '../lib/types'
-import { DEFAULT_SETTINGS, type Feature, type GardenSettings, type GardenStore, type LogEntry, type Plant, type Seed } from './types'
+import { DEFAULT_SETTINGS, type Feature, type GardenSettings, type GardenStore, type LogEntry, type Plant, type PlantSet, type Seed } from './types'
 
 /** The planner's data in the team database. The tables come from supabase/garden-planner.sql. */
 export function useGardenStore(): GardenStore {
@@ -14,6 +14,7 @@ export function useGardenStore(): GardenStore {
   const log = useRows<LogEntry>('garden_log', 'on_date')
   const features = useRows<Feature>('garden_features')
   const seeds = useRows<Seed>('garden_seeds', 'crop')
+  const sets = useRows<PlantSet>('garden_sets', 'sort')
 
   const site = useMemo(() => ({ ...DEFAULT_SETTINGS, ...settings.rows[0] }), [settings.rows])
 
@@ -26,9 +27,9 @@ export function useGardenStore(): GardenStore {
   const bedsT = () => supabase.from('garden_beds'), plantsT = () => supabase.from('garden_plants')
   return {
     beds: beds.rows, plants: plants.rows, settings: site,
-    picks: picks.rows.map(p => p.crop), log: log.rows, features: features.rows, seeds: seeds.rows,
-    loading: beds.loading || plants.loading || settings.loading || picks.loading || log.loading || features.loading || seeds.loading,
-    error: beds.error ?? plants.error ?? settings.error ?? picks.error ?? log.error ?? features.error ?? seeds.error,
+    picks: picks.rows.map(p => p.crop), log: log.rows, features: features.rows, seeds: seeds.rows, sets: sets.rows,
+    loading: beds.loading || plants.loading || settings.loading || picks.loading || log.loading || features.loading || seeds.loading || sets.loading,
+    error: beds.error ?? plants.error ?? settings.error ?? picks.error ?? log.error ?? features.error ?? seeds.error ?? sets.error,
     addBed: b => run(bedsT().insert(b), beds.reload),
     updateBed: (id, patch) => run(bedsT().update(patch).eq('id', id), beds.reload),
     removeBed: async id => {
@@ -53,5 +54,7 @@ export function useGardenStore(): GardenStore {
     removeFeature: id => run(supabase.from('garden_features').delete().eq('id', id), features.reload),
     saveSeed: s => run(supabase.from('garden_seeds').upsert(s), seeds.reload),
     removeSeed: id => run(supabase.from('garden_seeds').delete().eq('id', id), seeds.reload),
+    saveSet: s => run(supabase.from('garden_sets').upsert(s), sets.reload),
+    removeSet: id => run(supabase.from('garden_sets').delete().eq('id', id), sets.reload),
   }
 }

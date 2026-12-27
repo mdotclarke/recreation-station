@@ -88,10 +88,18 @@ create table if not exists public.garden_picks (
   added_at timestamptz not null default now()
 );
 
+-- Plants kept together under a name, such as Spring.
+create table if not exists public.garden_sets (
+  id text primary key,
+  name text not null check (length(name) between 1 and 40),
+  crops text[] not null default '{}',  -- keys from the plant catalogue
+  sort int not null default 0
+);
+
 do $$
 declare t text;
 begin
-  foreach t in array array['garden_plants','garden_settings','garden_picks','garden_log','garden_features','garden_seeds'] loop
+  foreach t in array array['garden_plants','garden_settings','garden_picks','garden_log','garden_features','garden_seeds','garden_sets'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "team can read" on public.%I', t);
     execute format('create policy "team can read" on public.%I for select to authenticated using (public.me() is not null)', t);
