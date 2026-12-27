@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addDays, fmt } from '../lib/dates'
 import { coldNights, FROST_AT, frostSeason, outNow, thirst, type Thirst } from './alerts'
 import { entryFor } from './log'
-import { PLACE } from './suggested'
+import { GARDEN } from './suggested'
 import type { GardenStore } from './types'
 import { plantName, type Batch, type GardenYear } from './year'
 import type { Weather } from './weather'
@@ -72,7 +72,7 @@ export function AlertsCard({ store, year, canEdit, weather }: { store: GardenSto
 }
 
 function WeatherLine({ weather, store, canEdit }: { weather?: Weather; store: GardenStore; canEdit: boolean }) {
-  const [at, setAt] = useState({ lat: String(PLACE.lat), lon: String(PLACE.lon) })
+  const [at, setAt] = useState({ lat: String(GARDEN.lat), lon: String(GARDEN.lon) })
   const [error, setError] = useState<string | null>(null)
   if (!weather) return <p className="muted small">Based on average frost dates and rainfall for zone {store.settings.zone}. Live weather needs the team app to be online.</p>
   if (weather.state === 'ready') return <p className="muted small">Weather: <a href="https://api.met.no/" target="_blank" rel="noreferrer">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, summed up by day.</p>
@@ -83,7 +83,7 @@ function WeatherLine({ weather, store, canEdit }: { weather?: Weather; store: Ga
     setError(await store.saveSettings({ ...store.settings, lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 }))
   }
   const num = (t: string) => t.trim() ? Number(t.replace(',', '.')) : NaN
-  return <div className="small"><p className="muted">Based on average dates. Save the garden's place to get the live forecast. It is filled in for {PLACE.name}, and goes to MET Norway, rounded to about a kilometre.</p>
+  return <div className="small"><p className="muted">Based on average dates. Save the garden's place to get the live forecast. It is filled in for {GARDEN.name}, and goes to MET Norway, rounded to about a kilometre.</p>
     {canEdit && <form className="rain-form" onSubmit={e => { e.preventDefault(); save(num(at.lat), num(at.lon)) }}><input aria-label="Latitude" inputMode="decimal" placeholder="Latitude" value={at.lat} onChange={e => setAt({ ...at, lat: e.target.value })} /><input aria-label="Longitude" inputMode="decimal" placeholder="Longitude" value={at.lon} onChange={e => setAt({ ...at, lon: e.target.value })} /><button className="btn small">Save</button>
       <button type="button" className="link-btn" onClick={() => navigator.geolocation?.getCurrentPosition(p => save(p.coords.latitude, p.coords.longitude), () => setError('This device didn\'t give its place.'))}>I'm in the garden now</button></form>}
     {error && <p className="form-error" role="alert">{error}</p>}</div>

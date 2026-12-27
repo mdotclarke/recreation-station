@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Field, Modal } from '../components/ui'
 import { fmt, MONTHS, today } from '../lib/dates'
-import { HEIGHTS, PLACE } from './suggested'
+import { GARDEN, HEIGHTS, PLACE } from './suggested'
 import type { Bed } from '../lib/types'
 import { cropOf } from './plants'
 import { PlantPic } from './PlantPic'
@@ -93,7 +93,7 @@ export function SettingsEditor({ store, canEdit, onClose }: { store: GardenStore
           <button key={z.id} type="button" className={z.id === s.zone ? 'on' : ''} aria-pressed={z.id === s.zone} onClick={() => setS(settingsFor(z.id))}>{z.id}</button>)}</div>
         <div><strong className="small">How high is the garden in {PLACE.name}?</strong><div className="toggles heights">{HEIGHTS.map(h =>
           <button key={h.zone} type="button" className={`toggle ${h.zone === s.zone ? 'on' : ''}`} aria-pressed={h.zone === s.zone} onClick={() => setS(settingsFor(h.zone))}>{h.label}</button>)}</div>
-          <p className="muted small">The village is at 550 m, but the commune runs from 271 m to 974 m.</p></div>
+          <p className="muted small">{GARDEN.name} is at about 375 m and the village at 550 m. {GARDEN.name} lies on a valley floor, where cold air settles, so frosts can come later in spring than the height suggests.</p></div>
         <div><strong>{zone.place}</strong><div className="muted small">Coldest winter nights of {zone.coldest}</div></div>
         <div className="notice"><ul className="plain zone-eg">{examples.map(({ crop, planted_on, f }) => <li key={crop.key}><PlantPic crop={crop} size={34} />
           <span><strong>{crop.name}</strong> <span className="small">{planted_on ? <>{crop.from === 'seed' ? 'sow' : 'plant'} outside from {fmt(planted_on)}{f?.from && `, harvest from ${fmt(f.from)}`}</> : 'too cold outside, needs cover'}</span></span></li>)}</ul></div>

@@ -3,9 +3,11 @@ import { cropOf } from './plants'
 import type { GardenSettings, PlantSet } from './types'
 
 /** The garden's village. It rises from 271 m by the river to 974 m, so the zone depends on where the garden sits. */
-export const PLACE = { name: 'Saint-Étienne-de-Serre', lat: 44.8, lon: 4.54 }
+export const PLACE = { name: 'Saint-Étienne-de-Serre' }
+/** The hamlet the garden is in, at about 375 m on a valley floor. Rounded to about a kilometre. */
+export const GARDEN = { name: 'Le Sablas', lat: 44.78, lon: 4.52 }
 export const HEIGHTS = [
-  { zone: '8b', label: 'Low ground, under 350 m' }, { zone: '8a', label: 'Around the village, 350 to 750 m' }, { zone: '7b', label: 'High slopes, above 750 m' },
+  { zone: '8b', label: 'Low ground, under 350 m' }, { zone: '8a', label: 'Le Sablas and the village, 350 to 750 m' }, { zone: '7b', label: 'High slopes, above 750 m' },
 ] as const
 
 /** A ready-made set. It can be copied, but not changed. */
