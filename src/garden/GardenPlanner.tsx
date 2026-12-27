@@ -15,7 +15,8 @@ import { PlantPic } from './PlantPic'
 import { PlantTray, type Carried } from './PlantTray'
 import { cropOf } from './plants'
 import { looksOn } from './svg'
-import { bedSun, shady } from './sun'
+import { GARDEN } from './suggested'
+import { bedSun, inHills, shady } from './sun'
 import { footprint, isMeasured, roomFor, type Feature, type FeatureKind, type GardenStore, type Plant } from './types'
 import { batchesOf, plantName, type GardenYear } from './year'
 
@@ -143,7 +144,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   const tried = trial ? looks.map(l => ({ ...l, plant: trial.fitted.moved.find(p => p.id === l.plant.id) ?? l.plant })) : looks
   const f = bed && footprint(bed)
   const outside = measured.filter(b => { const g = footprint(b); return b.x_m + g.w > plot.w + 0.05 || b.y_m + g.h > plot.h + 0.05 })
-  const casts = shady(features).length > 0
+  const casts = shady(features).length > 0, lit = casts || inHills(settings)
   const inWay = measured.flatMap(b => { const g = footprint(b); return features.filter(f => f.x_m + 0.05 < b.x_m + g.w && f.x_m + f.w_m > b.x_m + 0.05 && f.y_m + 0.05 < b.y_m + g.h && f.y_m + f.h_m > b.y_m + 0.05 && f.kind !== 'tree').map(f => `${b.name} and the ${featureName(f).toLowerCase()}`) })
   return <>
     <div className={`bench ${canEdit && mode === 'view' ? '' : 'solo'}`}>
@@ -153,7 +154,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
     {planting && !(close && bed) && <div className="notice planting"><PlantPic crop={cropOf(planting)} size={36} /><span>{measured.length ? <>Now tap the bed for your <strong>{cropOf(planting).name.toLowerCase()}</strong>.</> : 'Add a bed first, then place your plant.'}</span>
       <button className="btn small" onClick={() => onPlanting(null)}>Cancel</button></div>}
     {hint && <p className="notice small" role="status">{hint}</p>}
-    {close && bed && mode === 'view' ? <BedView key={bed.id} bed={bed} store={store} year={year} sun={casts ? bedSun(bed, features, settings) : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
+    {close && bed && mode === 'view' ? <BedView key={bed.id} bed={bed} store={store} year={year} sun={lit ? bedSun(bed, features, settings) : null} winter={lit ? bedSun(bed, features, settings, 11) : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
       openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} dropped={dropped} within={within ?? span} onDrafting={setDrafting} nav={<div className="bed-nav"><button className="btn small" onClick={() => { setClose(false); setDropped(null); onPlanting(null); onOpenPlant(null) }}>← Whole garden</button>
         {measured.length > 1 && <div className="bed-tabs" role="group" aria-label="Beds">{measured.map(b => <button key={b.id} className={b.id === bed.id ? 'on' : ''} aria-pressed={b.id === bed.id} onClick={() => { setDropped(null); onPlanting(null); choose(b.id) }}>{b.name}</button>)}</div>}</div>} /> :
     <section className="card plan-card">
@@ -174,9 +175,9 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
         {year.months.map((mo, i) => <button key={i} className={ahead === i ? 'on' : ''} aria-pressed={ahead === i} onClick={() => setAhead(i)}>{i === 0 ? 'Now' : MONTHS[mo]}</button>)}</div>}
 
       <GardenPlan plot={plot} beds={shown} looks={tried} selected={trial ? undefined : bed?.id} onSelect={choose} editing={mode === 'edit'} onChange={change} waiting={mode === 'view' && (!!planting || !!carried)} over={carried?.over}
-        room={id => roomFor(plants.filter(p => p.bed_id === id))} features={features} feature={featureId} onFeature={setFeatureId} onFeatureChange={changeFeature} shade={shade && casts && mode !== 'layout' ? shadeFor : null} />
-      {casts && mode !== 'layout' && <div className="shade-bar"><button className={`toggle ${shade ? 'on' : ''}`} aria-pressed={shade} onClick={() => setShade(!shade)}>Show shade</button>
-        {shade && <span className="legend small"><span><i className="sun-key dim" /> 3 to 6 hours of sun</span><span><i className="sun-key dark" /> Under 3 hours</span><span>In {FULL_MONTHS[shadeFor.month]}, without hills around the garden</span></span>}</div>}
+        room={id => roomFor(plants.filter(p => p.bed_id === id))} features={features} feature={featureId} onFeature={setFeatureId} onFeatureChange={changeFeature} shade={shade && lit && mode !== 'layout' ? shadeFor : null} />
+      {lit && mode !== 'layout' && <div className="shade-bar"><button className={`toggle ${shade ? 'on' : ''}`} aria-pressed={shade} onClick={() => setShade(!shade)}>Show shade</button>
+        {shade && <span className="legend small"><span><i className="sun-key dim" /> 3 to 6 hours of sun</span><span><i className="sun-key dark" /> Under 3 hours</span><span>In {FULL_MONTHS[shadeFor.month]}{inHills(settings) ? `, counting the hills around ${GARDEN.name}` : ', without hills around the garden'}</span></span>}</div>}
 
       {mode === 'edit' && <div className="feature-add"><span className="small">Add</span>{(Object.keys(FEATURES) as FeatureKind[]).map(k => <button key={k} className="toggle" onClick={() => addFeature(k)}>{FEATURES[k].name}</button>)}</div>}
       {mode === 'edit' && feature && <div className="edit-bar">

@@ -28,10 +28,10 @@ const list = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join
 export type Dropped = { key: string; x: number; y: number; n: number }
 
 /** One bed close up: set the date and layout for the chosen plant, or tap a plant for its details. */
-export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen, dropped, within, nav, onDrafting }: {
+export function BedView({ bed, store, year, sun, winter, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen, dropped, within, nav, onDrafting }: {
   bed: MeasuredBed; store: GardenStore; year: GardenYear; looks: Look[]; canEdit: boolean; onEditBed: () => void
-  /** Hours of direct sun at midsummer, once something on the plan casts shade. */
-  sun: number | null
+  /** Hours of direct sun in June and in December, once hills or something on the plan cast shade. */
+  sun: number | null; winter: number | null
   openId: string | null; onOpen: (id: string | null) => void
   /** Chosen on another page and waiting for a place. */
   crop: string | null; onChosen: (key: string | null) => void
@@ -156,7 +156,7 @@ export function BedView({ bed, store, year, sun, looks, canEdit, onEditBed, open
     return [...out.values()]
   }, [store.plants, bed.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const water = toWater(bed, store.features), facts = [sun !== null && `about ${Math.round(sun)} hours of sun in June, ${sunWord(sun)}`, water !== null && (water < 1 ? 'water beside it' : `${Math.round(water)} m to water`)].filter(Boolean).join(' · ')
+  const water = toWater(bed, store.features), facts = [sun !== null && `about ${Math.round(sun)} hours of sun in June (${sunWord(sun)})${winter === null ? '' : ` and ${Math.round(winter)} in December`}`, water !== null && (water < 1 ? 'water beside it' : `${Math.round(water)} m to water`)].filter(Boolean).join(' · ')
   const dark = sun === null ? [] : [...new Set(growing.filter(p => tooDark(cropOf(p.crop), sun) && p.crop !== 'other').map(plantName))]
 
   return (
