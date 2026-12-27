@@ -6,6 +6,7 @@
 import type { Crop } from './crops'
 import type { Feature, GardenSettings, MeasuredBed } from './types'
 import { footprint } from './types'
+import { parse } from '../lib/dates'
 import { GARDEN } from './suggested'
 
 const RAD = Math.PI / 180
@@ -25,10 +26,12 @@ function skyline(bearing: number): number {
   return HILLS[i % 36] * (1 - at + i) + HILLS[(i + 1) % 36] * (at - i)
 }
 
+const dayOfYear = (date: string) => { const d = parse(date); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5) }
+
 type Ray = { /** Direction to the sun on the plan, x right and y down. */ dx: number; dy: number; /** Rise per metre. */ rise: number }
-/** The sun every half hour of a day in the middle of a month (0 to 11). */
-export function raysIn(month: number, s: GardenSettings): Ray[] {
-  const lat = (s.lat ?? GARDEN.lat) * RAD, day = Math.round(month * 30.4 + 21), tilt = 23.44 * Math.sin((360 / 365) * (day + 284) * RAD) * RAD
+/** The sun every half hour of a day. */
+export function raysOn(date: string, s: GardenSettings): Ray[] {
+  const lat = (s.lat ?? GARDEN.lat) * RAD, day = dayOfYear(date), tilt = 23.44 * Math.sin((360 / 365) * (day + 284) * RAD) * RAD
   const out: Ray[] = [], hills = inHills(s)
   for (let h = 3; h <= 21; h += STEP) {
     const turn = (h - 12) * 15 * RAD
@@ -68,9 +71,9 @@ function blocks(f: Feature, x: number, y: number, r: Ray): boolean {
 export const shady = (features: Feature[]) => features.filter(f => f.tall_m >= 0.8 && ['tree', 'hedge', 'building'].includes(f.kind))
 export const sunAt = (x: number, y: number, things: Feature[], rays: Ray[]) => rays.filter(r => !things.some(f => blocks(f, x, y, r))).length * STEP
 
-/** Hours of direct sun a bed gets on average on a day in the middle of a month, June unless said. */
-export function bedSun(bed: MeasuredBed, features: Feature[], s: GardenSettings, month = 5): number {
-  const f = footprint(bed), rays = raysIn(month, s), things = shady(features)
+/** Hours of direct sun a bed gets on average on a day. */
+export function bedSun(bed: MeasuredBed, features: Feature[], s: GardenSettings, date: string): number {
+  const f = footprint(bed), rays = raysOn(date, s), things = shady(features)
   const at = [0.15, 0.5, 0.85].flatMap(i => [0.2, 0.8].map(j => sunAt(bed.x_m + f.w * i, bed.y_m + f.h * j, things, rays)))
   return at.reduce((a, b) => a + b, 0) / at.length
 }

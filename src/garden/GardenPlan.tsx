@@ -6,7 +6,7 @@ import { perSpot } from './layout'
 import { cropOf } from './plants'
 import { PlantTop, TopDefs, turnOf } from './PlantTop'
 import { pointIn, useWidth, type Look } from './svg'
-import { raysIn, shady, sunAt } from './sun'
+import { raysOn, shady, sunAt } from './sun'
 import { footprint, spotAt, type Feature, type GardenSettings, type MeasuredBed } from './types'
 
 const PAD = 70
@@ -27,8 +27,8 @@ export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onC
   features?: Feature[]; feature?: string | null; onFeature?: (id: string) => void; onFeatureChange?: (id: string, patch: Partial<Feature>) => void
   /** A plant is waiting for a bed, and the bed it is being held over. */
   waiting?: boolean; over?: string | null
-  /** Colours the ground by its hours of sun in this month (0 to 11). */
-  shade?: { month: number; settings: GardenSettings } | null
+  /** Colours the ground by its hours of sun on this date. */
+  shade?: { date: string; settings: GardenSettings } | null
 }) {
   const id = useId().replace(/\W/g, '')
   const svg = useRef<SVGSVGElement>(null)
@@ -44,7 +44,7 @@ export function GardenPlan({ plot, beds, looks, selected, onSelect, editing, onC
   // Quarter-metre squares, or larger in a big garden, softened when drawn.
   const sun = useMemo(() => {
     if (!shade) return null
-    const step = Math.max(0.25, Math.ceil(Math.max(plot.w, plot.h) / 60 * 4) / 4), rays = raysIn(shade.month, shade.settings), things = shady(features)
+    const step = Math.max(0.25, Math.ceil(Math.max(plot.w, plot.h) / 60 * 4) / 4), rays = raysOn(shade.date, shade.settings), things = shady(features)
     const cells: { x: number; y: number; hours: number }[] = []
     for (let y = 0; y < plot.h; y += step) for (let x = 0; x < plot.w; x += step) cells.push({ x, y, hours: sunAt(x + step / 2, y + step / 2, things, rays) })
     return { step, cells: cells.filter(c => c.hours <= 6) }

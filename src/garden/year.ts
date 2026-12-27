@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { addDays, today } from '../lib/dates'
 import type { Crop } from './crops'
 import { forecast, harvestMonths, harvestsBetween, nextWindow, type Forecast, type Planted, type Window } from './forecast'
@@ -71,10 +71,22 @@ export function comingMonths(crop: Crop, s: GardenSettings, now: string): Set<nu
   return out
 }
 
+/** Today's date, moving on at midnight or when a page left open is looked at again. */
+function useToday(): string {
+  const [day, setDay] = useState(today)
+  useEffect(() => {
+    const check = () => setDay(today()), timer = setInterval(check, 60_000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  }, [])
+  return day
+}
+
 export function useGardenYear({ plants, settings, log }: GardenStore): GardenYear {
   const ticks = useMemo(() => tickKeys(log), [log])
+  const now = useToday()
   const year = useMemo(() => {
-    const now = today(), start = `${now.slice(0, 7)}-01`, m = Number(start.slice(5, 7)) - 1
+    const start = `${now.slice(0, 7)}-01`, m = Number(start.slice(5, 7)) - 1
     const months = Array.from({ length: 12 }, (_, i) => (m + i) % 12)
     const batches = batchesOf(plants, settings, now)
     const rows = new Map<string, Row>(), byBed = new Map<string, Set<number>>()
@@ -91,7 +103,7 @@ export function useGardenYear({ plants, settings, log }: GardenStore): GardenYea
     const list = [...rows.values()].sort((a, b) => Math.min(12, ...a.fresh, ...a.stored) - Math.min(12, ...b.fresh, ...b.stored) || a.name.localeCompare(b.name))
     const counts = months.map((_, i) => list.filter(r => r.fresh.has(i)).length)
     return { now, start, months, batches, rows: list, counts, byBed, runs: runsOf(list, counts, months, settings, now) }
-  }, [plants, settings])
+  }, [plants, settings, now])
   return useMemo(() => ({ ...year, ticks }), [year, ticks])
 }
 

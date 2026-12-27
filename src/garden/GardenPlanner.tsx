@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Bed } from '../lib/types'
-import { MONTHS } from '../lib/dates'
+import { fmt, MONTHS } from '../lib/dates'
 import { BedView, type Dropped } from './BedView'
 import { monthAt } from './care'
 import { PlantSheet } from './Catalogue'
@@ -16,12 +16,11 @@ import { PlantTray, type Carried } from './PlantTray'
 import { cropOf } from './plants'
 import { looksOn } from './svg'
 import { GARDEN } from './suggested'
-import { bedSun, inHills, shady } from './sun'
+import { bedSun, inHills, raysOn, shady, sunAt } from './sun'
 import { footprint, isMeasured, roomFor, type Feature, type FeatureKind, type GardenStore, type Plant } from './types'
 import { batchesOf, plantName, type GardenYear } from './year'
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
-const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedId, onBed, openPlant, onOpenPlant, onForage }: {
   store: GardenStore; year: GardenYear; canEdit: boolean
@@ -57,7 +56,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   const [y, m] = year.start.split('-').map(Number)
   const date = ahead === null ? year.now : ahead === 0 ? year.now : `${y + Math.floor((m - 1 + ahead) / 12)}-${String((m - 1 + ahead) % 12 + 1).padStart(2, '0')}-15`
   const within = useMemo(() => ahead === null ? null : monthAt(year.start, ahead), [ahead, year.start])
-  const shadeFor = useMemo(() => ({ month: ahead === null ? 5 : year.months[ahead], settings }), [ahead, year.months, settings])
+  const shadeFor = useMemo(() => ({ date, settings }), [date, settings])
   const looks = useMemo(() => looksOn(ahead ? batchesOf(plants, settings, date) : year.batches, date, ahead === null), [ahead, plants, settings, date, year])
 
   /** Every change to the plan can be taken back once. */
@@ -154,7 +153,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
     {planting && !(close && bed) && <div className="notice planting"><PlantPic crop={cropOf(planting)} size={36} /><span>{measured.length ? <>Now tap the bed for your <strong>{cropOf(planting).name.toLowerCase()}</strong>.</> : 'Add a bed first, then place your plant.'}</span>
       <button className="btn small" onClick={() => onPlanting(null)}>Cancel</button></div>}
     {hint && <p className="notice small" role="status">{hint}</p>}
-    {close && bed && mode === 'view' ? <BedView key={bed.id} bed={bed} store={store} year={year} sun={lit ? bedSun(bed, features, settings) : null} winter={lit ? bedSun(bed, features, settings, 11) : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
+    {close && bed && mode === 'view' ? <BedView key={bed.id} bed={bed} store={store} year={year} sun={lit ? { today: bedSun(bed, features, settings, year.now), june: bedSun(bed, features, settings, `${y}-06-21`), december: bedSun(bed, features, settings, `${y}-12-21`) } : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
       openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} dropped={dropped} within={within ?? span} onDrafting={setDrafting} nav={<div className="bed-nav"><button className="btn small" onClick={() => { setClose(false); setDropped(null); onPlanting(null); onOpenPlant(null) }}>← Whole garden</button>
         {measured.length > 1 && <div className="bed-tabs" role="group" aria-label="Beds">{measured.map(b => <button key={b.id} className={b.id === bed.id ? 'on' : ''} aria-pressed={b.id === bed.id} onClick={() => { setDropped(null); onPlanting(null); choose(b.id) }}>{b.name}</button>)}</div>}</div>} /> :
     <section className="card plan-card">
@@ -177,7 +176,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
       <GardenPlan plot={plot} beds={shown} looks={tried} selected={trial ? undefined : bed?.id} onSelect={choose} editing={mode === 'edit'} onChange={change} waiting={mode === 'view' && (!!planting || !!carried)} over={carried?.over}
         room={id => roomFor(plants.filter(p => p.bed_id === id))} features={features} feature={featureId} onFeature={setFeatureId} onFeatureChange={changeFeature} shade={shade && lit && mode !== 'layout' ? shadeFor : null} />
       {lit && mode !== 'layout' && <div className="shade-bar"><button className={`toggle ${shade ? 'on' : ''}`} aria-pressed={shade} onClick={() => setShade(!shade)}>Show shade</button>
-        {shade && <span className="legend small"><span><i className="sun-key dim" /> 3 to 6 hours of sun</span><span><i className="sun-key dark" /> Under 3 hours</span><span>In {FULL_MONTHS[shadeFor.month]}{inHills(settings) ? `, counting the hills around ${GARDEN.name}` : ', without hills around the garden'}</span></span>}</div>}
+        {shade && <span className="legend small"><span><i className="sun-key dim" /> 3 to 6 hours of sun</span><span><i className="sun-key dark" /> Under 3 hours</span><span>{date === year.now ? 'Today, ' : 'Around '}{fmt(date, { day: 'numeric', month: 'long' })}: about {Math.round(sunAt(0, 0, [], raysOn(date, settings)))} hours of direct sun in the open{inHills(settings) ? `, counting the hills around ${GARDEN.name}` : ', without hills around the garden'}</span></span>}</div>}
 
       {mode === 'edit' && <div className="feature-add"><span className="small">Add</span>{(Object.keys(FEATURES) as FeatureKind[]).map(k => <button key={k} className="toggle" onClick={() => addFeature(k)}>{FEATURES[k].name}</button>)}</div>}
       {mode === 'edit' && feature && <div className="edit-bar">
