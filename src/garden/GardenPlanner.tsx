@@ -10,7 +10,7 @@ import { BedEditor, SettingsEditor } from './editors'
 import { fitBeds, LAYOUTS, nextName, plotOf, type Fitted, type LayoutId } from './gardenLayouts'
 import { GardenPlan } from './GardenPlan'
 import { LayoutPicker } from './LayoutPicker'
-import { harvestMonths } from './forecast'
+import { harvestMonths, type Window } from './forecast'
 import { PlantPic } from './PlantPic'
 import { PlantTray, type Carried } from './PlantTray'
 import { cropOf } from './plants'
@@ -41,6 +41,8 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   /** Months ahead to look at, or null for everything that is planted or planned. */
   const [ahead, setAhead] = useState<number | null>(null)
   const [carried, setCarried] = useState<Carried & { over: string | null } | null>(null)
+  /** The planting season of the open set, if it has one. */
+  const [span, setSpan] = useState<Window | null>(null)
   const [dropped, setDropped] = useState<Dropped | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [drafting, setDrafting] = useState(false)
@@ -146,13 +148,13 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
   return <>
     <div className={`bench ${canEdit && mode === 'view' ? '' : 'solo'}`}>
     {canEdit && mode === 'view' && <PlantTray store={store} year={year} bed={close && bed ? plants.filter(p => p.bed_id === bed.id && !p.finished_on).map(p => p.crop) : null} within={within} held={planting}
-      folded={drafting} onPick={pick} onCarry={c => setCarried(c && { ...c, over: bedAt(c.x, c.y) })} onDrop={drop} onInfo={setInfo} />}
+      folded={drafting} onSpan={setSpan} onPick={pick} onCarry={c => setCarried(c && { ...c, over: bedAt(c.x, c.y) })} onDrop={drop} onInfo={setInfo} />}
     <div className="bench-main">
     {planting && !(close && bed) && <div className="notice planting"><PlantPic crop={cropOf(planting)} size={36} /><span>{measured.length ? <>Now tap the bed for your <strong>{cropOf(planting).name.toLowerCase()}</strong>.</> : 'Add a bed first, then place your plant.'}</span>
       <button className="btn small" onClick={() => onPlanting(null)}>Cancel</button></div>}
     {hint && <p className="notice small" role="status">{hint}</p>}
     {close && bed && mode === 'view' ? <BedView key={bed.id} bed={bed} store={store} year={year} sun={casts ? bedSun(bed, features, settings) : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
-      openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} dropped={dropped} within={within} onDrafting={setDrafting} nav={<div className="bed-nav"><button className="btn small" onClick={() => { setClose(false); setDropped(null); onPlanting(null); onOpenPlant(null) }}>← Whole garden</button>
+      openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} dropped={dropped} within={within ?? span} onDrafting={setDrafting} nav={<div className="bed-nav"><button className="btn small" onClick={() => { setClose(false); setDropped(null); onPlanting(null); onOpenPlant(null) }}>← Whole garden</button>
         {measured.length > 1 && <div className="bed-tabs" role="group" aria-label="Beds">{measured.map(b => <button key={b.id} className={b.id === bed.id ? 'on' : ''} aria-pressed={b.id === bed.id} onClick={() => { setDropped(null); onPlanting(null); choose(b.id) }}>{b.name}</button>)}</div>}</div>} /> :
     <section className="card plan-card">
       <div className="card-head"><div><h2>Garden plan</h2><span className="muted small">{measured.length} {measured.length === 1 ? 'bed' : 'beds'} in {plot.w} × {plot.h} m</span></div>
