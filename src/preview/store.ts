@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Bed } from '../lib/types'
-import { DEFAULT_SETTINGS, type Feature, type GardenSettings, type GardenStore, type LogEntry, type NewPlant, type Plant, type PlantSet, type Seed } from '../garden/types'
+import { DEFAULT_SETTINGS, type Feature, type Find, type GardenSettings, type GardenStore, type LogEntry, type NewPlant, type Plant, type PlantSet, type Seed } from '../garden/types'
 import { sampleBeds, samplePlants } from './samples'
 
 /** The few parts of the claude.ai page database that the preview uses. */
@@ -14,7 +14,7 @@ export type PreviewMode = 'connecting' | 'saved' | 'unsaved'
 
 /**
  * Lets the planner run without the team database. On claude.ai it saves to the page's own storage
- * (one document per bed, one per bed's plants, one per month of the log, and a few single ones).
+ * (one document per bed, one per bed's plants, one per month of the log, one per wild find, and a few single ones).
  * Anywhere else it keeps changes until reload.
  */
 export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
@@ -27,6 +27,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   const [features, setFeatures] = useState<Feature[]>([])
   const [seeds, setSeeds] = useState<Seed[]>([])
   const [sets, showSets] = useState<PlantSet[]>([])
+  const [finds, setFinds] = useState<Find[]>([])
   /** The sets as last changed here, so that quick changes one after another build on each other. */
   const lastSets = useRef<PlantSet[]>([])
   const setSets = (l: PlantSet[]) => { lastSets.current = l; showSets(l) }
@@ -58,6 +59,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
       stops.push(d.doc('garden/features').onSnapshot(s => { seen('features', s); setFeatures((s.data()?.list ?? []) as Feature[]) }, lost))
       stops.push(d.doc('garden/seeds').onSnapshot(s => { seen('seeds', s); setSeeds((s.data()?.list ?? []) as Seed[]) }, lost))
       stops.push(d.doc('garden/sets').onSnapshot(s => { seen('sets', s); setSets((s.data()?.list ?? []) as PlantSet[]) }, lost))
+      stops.push(d.collection('finds').onSnapshot(s => { seen('finds', s); setFinds(s.docs.map(x => ({ ...x.data(), id: x.id }) as Find)) }, lost))
       setMode('saved')
     }
     start()
@@ -66,7 +68,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
 
   const write = async (local: () => void, remote: (d: Db) => Promise<unknown>) => {
     if (!db.current) { local(); return null }
-    if (fresh.current.size < 7) return 'Still connecting. Try again in a moment.'
+    if (fresh.current.size < 8) return 'Still connecting. Try again in a moment.'
     try { await remote(db.current); return null }
     catch (e) { return `That didn't save: ${(e as { message?: string }).message ?? 'unknown problem'}` }
   }
@@ -93,7 +95,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   }
 
   return { mode, store: {
-    beds: beds ?? [], plants, settings, picks, features, seeds, sets, log: entries, loading: !error && (!beds || !byBed), error: null,
+    beds: beds ?? [], plants, settings, picks, features, seeds, sets, finds, log: entries, loading: !error && (!beds || !byBed), error: null,
     addBed: b => putBed({ ...b, id: crypto.randomUUID() }),
     updateBed: async (id, patch) => { const b = beds?.find(x => x.id === id); return b ? putBed({ ...b, ...patch }) : 'That bed is gone.' },
     removeBed: id => write(
@@ -137,5 +139,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
     removeSeed: id => putSeeds(seeds.filter(x => x.id !== id)),
     saveSet: s => putSets([...lastSets.current.filter(x => x.id !== s.id), s].sort((a, b) => a.sort - b.sort)),
     removeSet: id => putSets(lastSets.current.filter(x => x.id !== id)),
+    saveFind: f => write(() => setFinds(l => [...l.filter(x => x.id !== f.id), f]), d => d.doc(`finds/${f.id}`).set(f)),
+    removeFind: id => write(() => setFinds(l => l.filter(x => x.id !== id)), d => d.doc(`finds/${id}`).delete()),
   } }
 }

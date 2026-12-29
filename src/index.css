@@ -456,3 +456,32 @@ svg.bed.placing { cursor: copy; } svg.bed.moving .top { cursor: grab; touch-acti
   .tray.folded, .wide-only { display: none; } .plant-bar { padding: 10px 0; } .tray-head, .tray > p { padding-inline: 14px; }
 }
 .notice.planting .pic, .notice.planting img { flex: none; }
+
+/* The wild guide: drawing, photos and words that share their numbers */
+.about { font: 500 1.22rem/1.45 var(--serif); margin: 4px 0 14px; }
+.recognise figure { margin: 0; } .plate { display: block; width: 100%; height: auto; max-height: 460px; user-select: none; }
+.drawn { border: 1px solid var(--line); padding: 8px 8px 0; } .plate .halo { stroke: var(--paper); stroke-width: 2.4; opacity: .75; } .plate .lead { stroke: var(--terra); stroke-width: .7; }
+.plate .dot { fill: var(--terra); stroke: var(--paper); stroke-width: .8; } .plate .no { fill: var(--paper); stroke: var(--terra); stroke-width: .9; } .plate text { font: 700 11px var(--sans, inherit); text-anchor: middle; fill: var(--terra); }
+.plate .tag { cursor: pointer; } .plate .tag.on .no { fill: var(--terra); } .plate .tag.on text { fill: #fff; } .plate .tag.on .lead { stroke-width: 1.5; }
+.said { margin: 0; padding: 8px 4px; min-height: 2.6em; font-size: .92rem; color: var(--muted); } .said b { color: var(--terra); } .said strong { color: var(--ink); } .drawn .said { border-top: 1px solid var(--line); margin-top: 8px; }
+.shots { display: grid; gap: 10px; margin-top: 14px; align-items: start; } .shots.two { grid-template-columns: 1fr 1fr; } .shot { position: relative; line-height: 0; } .shot img { width: 100%; height: auto; } .shots:not(.two) .shot { max-width: 420px; }
+.pin { position: absolute; transform: translate(-50%, -50%); width: 23px; height: 23px; padding: 0; border: 1.5px solid #fff; border-radius: 50%; background: rgb(35 42 32 / 74%); color: #fff; font: 700 .84rem/1 inherit; font-family: inherit; cursor: pointer; } .pin::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; } .pin.on { background: var(--terra); width: 29px; height: 29px; z-index: 1; } .pin:focus-visible { outline: 3px solid var(--gold); }
+.features { list-style: none; margin: 0; padding: 0; } .features li { border-top: 1px solid var(--line); } .features li:last-child { border-bottom: 1px solid var(--line); } .features li.on { background: var(--leaf); }
+.features button { display: flex; gap: 12px; width: 100%; padding: 11px 6px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .features b { flex: none; width: 26px; height: 26px; border: 1px solid var(--terra); border-radius: 50%; display: grid; place-items: center; color: var(--terra); font-size: .85rem; } .features .on b { background: var(--terra); color: #fff; }
+.features strong { font: 600 1.2rem/1.2 var(--serif); } .features em { margin-left: 8px; color: var(--terra); font-size: .95rem; } .features span span { display: block; margin-top: 2px; } .features button:focus-visible { outline: 3px solid var(--green-2); outline-offset: -3px; }
+.compare .plate { max-height: 210px; padding: 6px 10px; box-sizing: border-box; } .compare .more { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); }
+
+/* Finds map */
+.finds-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 22px; align-items: start; }
+.spot-map { position: relative; height: min(64vh, 620px); overflow: hidden; border: 1px solid var(--rule); background: #eef0e6; touch-action: none; cursor: grab; user-select: none; } .spot-map:active { cursor: grabbing; } .spot-map.placing { cursor: crosshair; }
+.sheets { position: absolute; inset: 0; filter: saturate(.62) sepia(.14); pointer-events: none; } .sheets img { position: absolute; max-width: none; }
+.mark { position: absolute; width: 30px; height: 40px; margin: -39px 0 0 -15px; padding: 0; border: 0; background: none; cursor: pointer; } .mark svg { width: 100%; height: 100%; } .mark path { fill: var(--green); stroke: #fff; stroke-width: 1.4; } .mark circle { fill: #fff; } .mark.on, .mark.new { z-index: 2; } .mark.on path, .mark.new path { fill: var(--terra); }
+.mark span { position: absolute; left: 50%; top: 42px; transform: translateX(-50%); white-space: nowrap; background: var(--paper); border: 1px solid var(--rule); padding: 1px 8px; font: 600 1.05rem/1.4 var(--serif); color: var(--ink); } .mark:focus-visible { outline: 3px solid var(--gold); } .mark.new { pointer-events: none; }
+.me, .doubt { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; } .me { width: 16px; height: 16px; background: #2f6fb3; border: 2.5px solid #fff; z-index: 1; } .doubt { background: rgb(47 111 179 / 16%); border: 1px solid rgb(47 111 179 / 50%); }
+.map-zoom { position: absolute; right: 10px; top: 10px; display: grid; border: 1px solid var(--rule); } .map-zoom button { width: 40px; height: 40px; border: 0; background: var(--paper); font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--ink); } .map-zoom button + button { border-top: 1px solid var(--line); }
+.map-scale { position: absolute; left: 12px; bottom: 10px; border: solid var(--ink); border-width: 0 1.5px 1.5px; text-align: center; font-size: .76rem; line-height: 1.5; background: rgb(253 253 250 / 75%); pointer-events: none; } .spot-map .source { position: absolute; right: 0; bottom: 0; font-size: .72rem; padding: 2px 6px; background: rgb(253 253 250 / 85%); color: var(--ink); }
+.map-tools, .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.find-list { list-style: none; margin: 12px 0 0; padding: 0; } .find-list li { border-top: 1px solid var(--line); } .find-list li.on { background: var(--leaf); } .find-row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 9px 6px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .find-row img, .find-row .no-photo { width: 62px; height: 62px; object-fit: cover; flex: none; } .find-row > span:last-child { display: flex; flex-direction: column; } .find-row strong { font: 600 1.25rem/1.2 var(--serif); }
+.find-more { padding: 0 8px 14px; } .find-more p { margin: 4px 0; } .way { display: flex; align-items: center; gap: 10px; } .way svg { width: 34px; height: 34px; flex: none; fill: var(--terra); }
+@media (max-width: 820px) { .finds-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; } .spot-map { height: 52vh; } }
+@media (max-width: 480px) { .shots.two { grid-template-columns: 1fr; } .drawn { padding: 4px 4px 0; } }

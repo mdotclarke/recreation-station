@@ -6,6 +6,9 @@ import { EMERGENCY, GUIDE_SOURCES, PREFACE } from './fieldguide'
 import { DANGERS, dangerOf, FORAGE, forageOf, KINDS, mistakenFor, monthsOf, OUTLINE, photosOf, photoUrl, PLACES, seasonLength, sightingsOf, type Forage as Entry, type Kind, type Photo, type Place } from './forage'
 import { SOURCES, type Lookalike } from './lookalikes'
 import { MonthStrip } from './MonthStrip'
+import { hasDrawing, Plate } from './wild/Plate'
+import { Credit, Recognise } from './wild/Recognise'
+import type { Find } from './types'
 
 const DANGER = { deadly: 'Deadly', poisonous: 'Poisonous', inedible: 'Not worth eating' }
 const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -16,9 +19,11 @@ const worst = (f: Entry) => f.mistakes.some(m => dangerOf(m.key).danger === 'dea
 function Picture({ photo, name }: { photo?: Photo; name: string }) {
   return photo ? <img src={photoUrl(photo)} alt={photo.shows ? `${name}: ${photo.shows}` : name} loading="lazy" /> : <span className="no-photo">No checked photo yet</span>
 }
-const Credit = ({ p }: { p: Photo }) => <a href={`https://www.inaturalist.org/photos/${p.id}`} target="_blank" rel="noreferrer">{p.by}, {p.licence}</a>
 
-export function Forage({ open, setOpen, onCatalogue}: { open: string | null; setOpen: (key: string | null) => void; onCatalogue: (key: string) => void }) {
+export function Forage({ open, setOpen, onCatalogue, finds, onFinds, onFind }: {
+  open: string | null; setOpen: (key: string | null) => void; onCatalogue: (key: string) => void
+  finds: Find[]; onFinds: () => void; /** Starts saving a find of this kind. */ onFind?: (key: string) => void
+}) {
   const now = parse(today()).getMonth()
   const [month, setMonth] = useState<number | null>(now)
   const [kind, setKind] = useState<Kind | ''>('')
@@ -78,35 +83,30 @@ export function Forage({ open, setOpen, onCatalogue}: { open: string | null; set
       <p className="small muted">Sources: your Foraging in France catalogue, {GUIDE_SOURCES.map((s, i) => <span key={s.url}>{i > 0 && ', '}<a href={s.url} target="_blank" rel="noreferrer">{s.label}</a></span>)}.</p>
     </section>
 
-    {entry && <ForageSheet key={entry.key} f={entry} onClose={() => setOpen(null)} onCatalogue={entry.kind === 'mushroom' ? undefined : () => onCatalogue(entry.key)} />}
+    {entry && <ForageSheet key={entry.key} f={entry} onClose={() => setOpen(null)} onCatalogue={entry.kind === 'mushroom' ? undefined : () => onCatalogue(entry.key)}
+      spots={finds.filter(x => x.what === entry.key).length} onFinds={onFinds} onFind={onFind && (() => onFind(entry.key))} onOther={d => { setOpen(null); setDanger(d) }} />}
     {danger && <Modal title={danger.name} onClose={() => setDanger(null)}>
-      <Photos photos={photosOf(danger.key)} name={danger.name} />
-      <p><span className={`risk ${danger.danger}`}>{DANGER[danger.danger]}</span> {danger.fr}, <i>{danger.latin}</i></p>
-      <p>{danger.look}</p>
-      {mistakenFor(danger.key).length > 0 && <p><strong>Compare it with:</strong> {mistakenFor(danger.key).map((f, i) => <span key={f.key}>{i > 0 && ', '}<button className="link-btn" onClick={() => { setDanger(null); setOpen(f.key) }}>{f.name.toLowerCase()}</button></span>)}</p>}
+      <p><span className={`risk ${danger.danger}`}>{DANGER[danger.danger]}</span> <span className="muted">{danger.fr}, <i>{danger.latin}</i></span></p>
+      <Recognise key={danger.key} k={danger.key} name={danger.name} />
+      {mistakenFor(danger.key).length > 0 && <p><strong>Taken for:</strong> {mistakenFor(danger.key).map((f, i) => <span key={f.key}>{i > 0 && ', '}<button className="link-btn" onClick={() => { setDanger(null); setOpen(f.key) }}>{f.name.toLowerCase()}</button></span>)}</p>}
+      <p className="muted small basis">Not reviewed by a botanist. For learning only, not for deciding what is safe to eat.</p>
     </Modal>}
   </>
 }
 
-function Photos({ photos, name }: { photos: Photo[]; name: string }) {
-  if (!photos.length) return <p className="notice small">No photo yet that we have checked and may reuse. Look it up in a field guide.</p>
-  return <div className={`photos ${photos.length > 1 ? 'two' : ''}`}>{photos.map(p => <figure key={p.id}><Picture photo={p} name={name} /><figcaption>{p.shows && <>{p.shows}. </>}<Credit p={p} /></figcaption></figure>)}</div>
-}
-
 /** One plant or mushroom: what it looks like, where it lives, then what sets it apart from anything it could be taken for. */
-function ForageSheet({ f, onClose, onCatalogue }: { f: Entry; onClose: () => void; onCatalogue?: () => void }) {
-  const seen = sightingsOf(f.key), photos = photosOf(f.key)
+function ForageSheet({ f, onClose, onCatalogue, spots, onFinds, onFind, onOther }: {
+  f: Entry; onClose: () => void; onCatalogue?: () => void; spots: number; onFinds: () => void; onFind?: () => void; onOther: (d: Lookalike) => void
+}) {
+  const seen = sightingsOf(f.key)
   const sources = [...new Set(f.mistakes.map(m => m.source))]
   return (
-    <Modal title={f.name} onClose={onClose} footer={onCatalogue && <><span style={{ flex: 1 }} /><button className="btn" onClick={onCatalogue}>Growing details</button></>}>
+    <Modal title={f.name} onClose={onClose} footer={(onCatalogue || onFind) && <>{onFind && <button className="btn primary" onClick={onFind}>Save where I found it</button>}<span style={{ flex: 1 }} />{onCatalogue && <button className="btn" onClick={onCatalogue}>Growing details</button>}</>}>
       <p className="muted">{f.fr}, <i>{f.latin}</i></p>
-      <Photos photos={photos} name={f.name} />
-
-      <h4>What to notice</h4>
-      <ul className="notice-list">{f.look.map(l => <li key={l}>{l}</li>)}</ul>
+      <Recognise k={f.key} name={f.name} />
 
       <h4>Where and when</h4>
-      <p>{f.habitat}.</p>
+      <p>{f.habitat}.{spots > 0 && <> <button className="link-btn" onClick={onFinds}>{spots === 1 ? 'Your saved spot' : `Your ${spots} saved spots`}</button></>}</p>
       <MonthStrip months={monthsOf(f.season)} />
       {seen && seen.total >= 3 && <div className="where"><svg viewBox={`0 0 ${OUTLINE.w} ${OUTLINE.h}`} role="img" aria-label={`Map of the Ardèche with ${seen.total} recorded sightings`}>
         <path d={OUTLINE.path} />{seen.dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.6" />)}
@@ -118,19 +118,20 @@ function ForageSheet({ f, onClose, onCatalogue }: { f: Entry; onClose: () => voi
       <p className="notice small">{f.caution}</p>
 
       {f.mistakes.length > 0 && <><h4>Telling it apart</h4>
-        {f.mistakes.map(m => <Compare key={m.key} f={f} other={dangerOf(m.key)} tell={m.tell} />)}</>}
-      <p className="muted small basis">{f.source && <>{f.kind === 'mushroom' ? 'Description' : 'Uses, season and hazards'} checked against <a href={f.source.url} target="_blank" rel="noreferrer">{f.source.label}</a>. </>}{sources.length > 0 && <>Lookalikes: {sources.map((s, i) => <span key={s}>{i > 0 && '; '}{SOURCES[s].url ? <a href={SOURCES[s].url} target="_blank" rel="noreferrer">{SOURCES[s].label}</a> : SOURCES[s].label.toLowerCase()}</span>)}. </>}Feature by feature comparisons are from general knowledge and have not been reviewed by a botanist. For learning only, not for deciding what is safe to eat.</p>
+        {f.mistakes.map(m => <Compare key={m.key} f={f} other={dangerOf(m.key)} tell={m.tell} onOther={onOther} />)}</>}
+      <p className="muted small basis">{f.source && <>{f.kind === 'mushroom' ? 'Description' : 'Uses, season and hazards'} checked against <a href={f.source.url} target="_blank" rel="noreferrer">{f.source.label}</a>. </>}{sources.length > 0 && <>Lookalikes: {sources.map((s, i) => <span key={s}>{i > 0 && '; '}{SOURCES[s].url ? <a href={SOURCES[s].url} target="_blank" rel="noreferrer">{SOURCES[s].label}</a> : SOURCES[s].label.toLowerCase()}</span>)}. </>}Sizes were checked against First Nature or Wikipedia. The features and comparisons have not been reviewed by a local expert. For learning only, not for deciding what is safe to eat.</p>
     </Modal>
   )
 }
 
 /** Two plants side by side, one feature per line. The first line is the one that settles it. */
-function Compare({ f, other, tell }: { f: Entry; other: Lookalike; tell: string }) {
-  const rows = DIFFERENCES[`${f.key}|${other.key}`] ?? [], a = photosOf(f.key)[0], b = photosOf(other.key)[0]
+function Compare({ f, other, tell, onOther }: { f: Entry; other: Lookalike; tell: string; onOther: (d: Lookalike) => void }) {
+  const rows = DIFFERENCES[`${f.key}|${other.key}`] ?? [], a = photosOf(f.key)[0], b = photosOf(other.key)[0], drawn = hasDrawing(f.key) && hasDrawing(other.key)
   return <div className="compare">
     <div className="compare-heads">
-      <figure><Picture photo={a} name={f.name} /><figcaption><strong>{f.name}</strong>{a && <small><Credit p={a} /></small>}</figcaption></figure>
-      <figure><Picture photo={b} name={other.name} /><figcaption><strong>{other.name}</strong> <span className={`risk ${other.danger}`}>{DANGER[other.danger]}</span>{b && <small><Credit p={b} /></small>}</figcaption></figure></div>
+      <figure><Picture photo={a} name={f.name} /><figcaption><strong>{f.name}</strong>{a && <small><Credit p={a} /></small>}</figcaption>{drawn && <Plate k={f.key} name={f.name} />}</figure>
+      <figure><Picture photo={b} name={other.name} /><figcaption><strong>{other.name}</strong> <span className={`risk ${other.danger}`}>{DANGER[other.danger]}</span>{b && <small><Credit p={b} /></small>}</figcaption>{drawn && <Plate k={other.key} name={other.name} />}</figure></div>
     {rows.length ? <table><thead className="sr"><tr><th scope="col">Feature</th><th scope="col">{f.name}</th><th scope="col">{other.name}</th></tr></thead><tbody>{rows.map(([k, x, y], i) => <tr key={k} className={i ? '' : 'key'}><th scope="row">{k}{!i && <span>Settles it</span>}</th><td>{x}</td><td>{y}</td></tr>)}</tbody></table> : <p>{tell}</p>}
+    <p className="more"><button className="link-btn" onClick={() => onOther(other)}>How to recognise {other.name.toLowerCase()}</button></p>
   </div>
 }

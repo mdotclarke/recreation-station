@@ -96,10 +96,21 @@ create table if not exists public.garden_sets (
   sort int not null default 0
 );
 
+-- Places where wild plants and mushrooms were found. The whole team can see them.
+create table if not exists public.garden_finds (
+  id uuid primary key default gen_random_uuid(),
+  what text not null default '',       -- a key from the wild guide, or empty for something else
+  name text not null check (length(name) between 1 and 60),
+  on_date date not null,
+  note text not null default '',
+  lat double precision not null check (lat between -90 and 90),
+  lon double precision not null check (lon between -180 and 180)
+);
+
 do $$
 declare t text;
 begin
-  foreach t in array array['garden_plants','garden_settings','garden_picks','garden_log','garden_features','garden_seeds','garden_sets'] loop
+  foreach t in array array['garden_plants','garden_settings','garden_picks','garden_log','garden_features','garden_seeds','garden_sets','garden_finds'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "team can read" on public.%I', t);
     execute format('create policy "team can read" on public.%I for select to authenticated using (public.me() is not null)', t);

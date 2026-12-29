@@ -61,6 +61,9 @@ export const settingsFor = (id: ZoneId): GardenSettings => {
 /** Our best guess for the site until someone there confirms it: a valley in the Ardèche mountains. */
 export const DEFAULT_SETTINGS = settingsFor('8a')
 
+/** Somewhere a wild plant or mushroom was found. `what` is a key from the wild guide, or empty for something else, named in `name`. */
+export type Find = { id: string; what: string; name: string; on_date: string; note: string; lat: number; lon: number }
+
 /** Plants kept together under a name, such as Spring. A plant can be in several. */
 export type PlantSet = { id: string; name: string; crops: string[]; sort: number }
 
@@ -71,6 +74,7 @@ export type GardenStore = {
   /** Catalogue plants saved for later, by key. */
   picks: string[]
   sets: PlantSet[]
+  finds: Find[]
   log: LogEntry[]; features: Feature[]; seeds: Seed[]
   loading: boolean; error: string | null
   addBed: (b: Omit<Bed, 'id'>) => Result
@@ -92,6 +96,8 @@ export type GardenStore = {
   removeSeed: (id: string) => Result
   saveSet: (s: PlantSet) => Result
   removeSet: (id: string) => Result
+  saveFind: (f: Find) => Result
+  removeFind: (id: string) => Result
 }
 
 export type MeasuredBed = Bed & { length_m: number; width_m: number }

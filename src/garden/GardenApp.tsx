@@ -4,6 +4,7 @@ import { Calendar } from './Calendar'
 import { Catalogue, NO_FILTERS, type Filters } from './Catalogue'
 import { FORAGE, monthsOf, photosOf, photoUrl, seasonLength } from './forage'
 import { Border } from './Drawings'
+import { Finds } from './Finds'
 import { Forage } from './ForagePage'
 import { GardenPlanner } from './GardenPlanner'
 import { HarvestYear } from './HarvestYear'
@@ -36,6 +37,8 @@ export function GardenApp({ store: saved, canEdit, note, weather, extra = [] }: 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [plant, setPlant] = useState<string | null>(null)
   const [wild, setWild] = useState<string | null>(null)
+  /** Chosen in the wild guide and waiting for its spot on the map. */
+  const [finding, setFinding] = useState<string | null>(null)
   /** Chosen on another page and waiting for its place in a bed. */
   const [planting, setPlanting] = useState<string | null>(null)
   const [bedId, setBedId] = useState<string | null>(null)
@@ -60,7 +63,8 @@ export function GardenApp({ store: saved, canEdit, note, weather, extra = [] }: 
     { id: 'harvest', label: 'Harvest', content: <HarvestYear store={store} year={year} canEdit={canEdit} onBatch={showBatch} onBeds={() => go('beds')} onBrowse={f => { setFilters({ ...NO_FILTERS, ...f }); setPlant(null); go('plants') }} /> },
     { id: 'rotation', label: 'Rotation', content: <RotationPlan store={store} year={year} canEdit={canEdit} onBeds={() => go('beds')} /> },
     { id: 'seeds', label: 'Seeds', content: <SeedsPage store={store} year={year} canEdit={canEdit} onBatch={showBatch} onBeds={() => go('beds')} /> },
-    { id: 'forage', label: 'Wild', content: <Forage open={wild} setOpen={setWild} onCatalogue={showPlant} /> },
+    { id: 'forage', label: 'Field guide', content: <Forage open={wild} setOpen={setWild} onCatalogue={showPlant} finds={store.finds} onFinds={() => { setWild(null); go('finds') }} onFind={canEdit ? key => { setWild(null); setFinding(key); go('finds') } : undefined} /> },
+    { id: 'finds', label: 'Finds map', content: <Finds store={store} canEdit={canEdit} tiles={!!weather} start={finding} onStarted={() => setFinding(null)} onGuide={showWild} /> },
     ...extra,
   ] satisfies Page[]).map(p => [p.id, p]))
   // Rotation is about which bed each crop moves to. Picking and seeds follow the calendar.
@@ -68,7 +72,7 @@ export function GardenApp({ store: saved, canEdit, note, weather, extra = [] }: 
     { label: 'Beds', pages: [pages.beds, pages.rotation] },
     { label: 'Plants', pages: [pages.plants] },
     { label: 'Season', pages: [pages.calendar, pages.harvest, pages.seeds, ...extra.map(e => pages[e.id])] },
-    { label: 'Wild', pages: [pages.forage] },
+    { label: 'Wild', pages: [pages.forage, pages.finds] },
   ]
   const tab = pages[at] ?? pages.beds, group = menu.find(g => g.pages.includes(tab))!
   const link = (p: Page, label: string, on: boolean) => <a key={p.id} href={`#${p.id}`} className={on ? 'on' : ''} aria-current={p === tab ? 'page' : undefined}
@@ -79,9 +83,9 @@ export function GardenApp({ store: saved, canEdit, note, weather, extra = [] }: 
     <nav className="tabs" aria-label="Garden pages">{menu.map(g => link(g.pages[0], g.label, g === group))}</nav>
     {group.pages.length > 1 && <nav className="subtabs" aria-label={group.label}>{group.pages.map(p => link(p, p.label, p === tab))}</nav>}
     {note}
-    {canEdit && <SampleNote store={store} />}
+    {canEdit && group.label !== 'Wild' && <SampleNote store={store} />}
     {waiting ? <section className="card"><div className="empty">Loading the garden…</div></section> : tab.content}
-    {tab.id !== 'beds' && tab.id !== 'forage' && <Pictures year={year} onPlanting={showBatch} onWild={showWild} />}
+    {tab.id !== 'beds' && tab.id !== 'forage' && tab.id !== 'finds' && <Pictures year={year} onPlanting={showBatch} onWild={showWild} />}
   </>
 }
 
