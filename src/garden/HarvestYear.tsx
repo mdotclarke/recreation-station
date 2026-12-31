@@ -3,7 +3,6 @@ import { fmt, MONTHS } from '../lib/dates'
 import type { Filters } from './Catalogue'
 import { stageOf } from './forecast'
 import { perSpot } from './layout'
-import { ForKitchen } from './ForKitchen'
 import { HarvestLog } from './HarvestLog'
 import { useJobs } from './Jobs'
 import { PlantPic } from './PlantPic'
@@ -14,9 +13,9 @@ import type { Batch, GardenYear } from './year'
 type Line = { key: string; name: string; fresh: Set<number>; stored: Set<number>; batches: Batch[] }
 
 /** The next 12 months of harvests from what is in the beds. */
-export function HarvestYear({ store, year, canEdit, onBrowse, onBatch, onBeds }: {
+export function HarvestYear({ store, year, canEdit, onBrowse, onBatch, onBeds, onMenu }: {
   store: GardenStore; year: GardenYear; canEdit: boolean; onBrowse: (f: Partial<Filters>) => void
-  onBatch: (b: Batch) => void; onBeds: () => void
+  onBatch: (b: Batch) => void; onBeds: () => void; onMenu: () => void
 }) {
   const [bed, setBed] = useState('')
   const jobs = useJobs(store, year, canEdit)
@@ -55,7 +54,7 @@ export function HarvestYear({ store, year, canEdit, onBrowse, onBatch, onBeds }:
     </section>
 
     <HarvestLog store={store} now={now} canEdit={canEdit} onLog={() => jobs.harvest(null)} />{jobs.after}
-    <ForKitchen store={store} year={year} onBatch={onBatch} />
+    <p><button className="link-btn" onClick={onMenu}>What to cook with it</button></p>
 
     <section className="card">
       <h2>Diversity</h2>

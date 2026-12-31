@@ -15,7 +15,7 @@ About 20 minutes, once. You need three free accounts: GitHub (you have it), Supa
    from the Team page.
    This loads the January to November roadmap, areas, onboarding steps, starter crop plan and docs.
 4. Paste [`supabase/garden-planner.sql`](supabase/garden-planner.sql) into another new query and **Run**.
-   This adds the garden tables (beds, plants, the harvest and job log, paths and trees, seeds, saved plants), and it is safe to run on a database you set up earlier.
+   This adds the garden tables (beds, plants, the harvest and job log, paths and trees, seeds, saved plants, menus and recipes), and it is safe to run on a database you set up earlier.
 5. Open **Project Settings → API keys** (or the **Connect** button) and copy:
    - the **Project URL** (`https://xxxx.supabase.co`)
    - the **publishable** (or `anon`) key. Never use the `secret` / `service_role` key in the app.

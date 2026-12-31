@@ -13,7 +13,8 @@ import { LayoutPicker } from './LayoutPicker'
 import { harvestMonths, type Window } from './forecast'
 import { PlantPic } from './PlantPic'
 import { PlantTray, type Carried } from './PlantTray'
-import { cropOf } from './plants'
+import { YIELD } from './menu/yields'
+import { CROPS, cropOf } from './plants'
 import { looksOn } from './svg'
 import { GARDEN } from './suggested'
 import { bedSun, inHills, raysOn, shady, sunAt } from './sun'
@@ -22,11 +23,11 @@ import { batchesOf, plantName, type GardenYear } from './year'
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 
-export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedId, onBed, openPlant, onOpenPlant, onForage }: {
+export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedId, onBed, openPlant, onOpenPlant, onForage, onDish }: {
   store: GardenStore; year: GardenYear; canEdit: boolean
   /** A plant chosen on another page, waiting for its place. */
   planting: string | null; onPlanting: (key: string | null) => void
-  bedId: string | null; onBed: (id: string) => void; openPlant: string | null; onOpenPlant: (id: string | null) => void; onForage: (key: string) => void
+  bedId: string | null; onBed: (id: string) => void; openPlant: string | null; onOpenPlant: (id: string | null) => void; onForage: (key: string) => void; onDish: (id: string) => void
 }) {
   const { beds, plants, settings, features } = store
   const [editBed, setEditBed] = useState<Bed | null>(null)
@@ -153,7 +154,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
     {planting && !(close && bed) && <div className="notice planting"><PlantPic crop={cropOf(planting)} size={36} /><span>{measured.length ? <>Now tap the bed for your <strong>{cropOf(planting).name.toLowerCase()}</strong>.</> : 'Add a bed first, then place your plant.'}</span>
       <button className="btn small" onClick={() => onPlanting(null)}>Cancel</button></div>}
     {hint && <p className="notice small" role="status">{hint}</p>}
-    {close && bed && mode === 'view' ? <BedView key={bed.id} bed={bed} store={store} year={year} sun={lit ? { today: bedSun(bed, features, settings, year.now), june: bedSun(bed, features, settings, `${y}-06-21`), december: bedSun(bed, features, settings, `${y}-12-21`) } : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
+    {close && bed && mode === 'view' ? <BedView onDish={onDish} key={bed.id} bed={bed} store={store} year={year} sun={lit ? { today: bedSun(bed, features, settings, year.now), june: bedSun(bed, features, settings, `${y}-06-21`), december: bedSun(bed, features, settings, `${y}-12-21`) } : null} looks={looks.filter(l => l.plant.bed_id === bed.id)} canEdit={canEdit} onEditBed={() => setEditBed(bed)}
       openId={openPlant} onOpen={onOpenPlant} crop={planting} onChosen={onPlanting} dropped={dropped} within={within ?? span} onDrafting={setDrafting} nav={<div className="bed-nav"><button className="btn small" onClick={() => { setClose(false); setDropped(null); onPlanting(null); onOpenPlant(null) }}>← Whole garden</button>
         {measured.length > 1 && <div className="bed-tabs" role="group" aria-label="Beds">{measured.map(b => <button key={b.id} className={b.id === bed.id ? 'on' : ''} aria-pressed={b.id === bed.id} onClick={() => { setDropped(null); onPlanting(null); choose(b.id) }}>{b.name}</button>)}</div>}</div>} /> :
     <section className="card plan-card">
@@ -188,7 +189,9 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
         </div>
         <div className="toggles">
           <button className="btn small" onClick={() => changeFeature(feature.id, { w_m: feature.h_m, h_m: feature.w_m, x_m: Math.max(0, Math.min(feature.x_m, plot.w - feature.h_m)), y_m: Math.max(0, Math.min(feature.y_m, plot.h - feature.w_m)) })}>Turn</button>
-          <input className="feature-name" aria-label="Name" placeholder="Name (optional)" key={feature.id} defaultValue={feature.name ?? ''} onBlur={e => { const name = e.target.value.trim() || null; if (name !== feature.name) changeFeature(feature.id, { name }) }} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
+          {(feature.kind === 'tree' || feature.kind === 'hedge') && <select className="feature-crop" aria-label="What it gives" value={feature.crop ?? ''} onChange={e => changeFeature(feature.id, { crop: e.target.value || null, name: feature.name || (e.target.value ? cropOf(e.target.value).name : null) })}>
+            <option value="">Nothing to eat</option>{CROPS.filter(c => c.noBed && YIELD[c.key]).map(c => <option key={c.key} value={c.key}>{c.name}</option>)}</select>}
+          <input className="feature-name" aria-label="Name" placeholder="Name (optional)" key={`${feature.id}${feature.crop ?? ''}`} defaultValue={feature.name ?? ''} onBlur={e => { const name = e.target.value.trim() || null; if (name !== feature.name) changeFeature(feature.id, { name }) }} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
           <button className="btn small danger" onClick={async () => { if (await keepFeature(null, feature.id)) setFeatureId(null) }}>Remove</button></div>
         <p className="muted small">Drag it to move it, or its corner to resize it.</p></div>}
       {mode === 'edit' && casts && <label className="north small">The top of the plan faces <select value={String(settings.north)} onChange={async e => setError(await store.saveSettings({ ...settings, north: Number(e.target.value) }))}>{COMPASS.map((c, i) => <option key={c} value={i * 45}>{c}</option>)}</select> <span className="muted">This decides where the shade falls.</span></label>}
@@ -219,7 +222,7 @@ export function GardenPlanner({ store, year, canEdit, planting, onPlanting, bedI
     </div></div>
 
     {carried && <div className="carried" style={{ left: carried.x, top: carried.y }} aria-hidden="true"><PlantPic crop={cropOf(carried.key)} size={58} /></div>}
-    {info && <PlantSheet crop={cropOf(info)} batches={year.batches.filter(b => b.first.crop === info)} months={harvestMonths(cropOf(info), settings)} store={store} canEdit={canEdit} onClose={() => setInfo(null)} onPair={setInfo} onForage={() => onForage(info)}
+    {info && <PlantSheet crop={cropOf(info)} batches={year.batches.filter(b => b.first.crop === info)} months={harvestMonths(cropOf(info), settings)} store={store} canEdit={canEdit} onClose={() => setInfo(null)} onPair={setInfo} onForage={() => onForage(info)} onDish={onDish}
       onBatch={b => { setInfo(null); onBed(b.first.bed_id); setClose(true); onOpenPlant(b.first.id) }} onSave={async () => setError(await store.setPick(info, !store.picks.includes(info)))} onPlant={() => { const k = info; setInfo(null); pick(k) }} />}
     {editBed && <BedEditor bed={editBed} store={store} onClose={() => setEditBed(null)} onSaved={id => id && onBed(id)} />}
     {settingsOpen && <SettingsEditor store={store} canEdit={canEdit} onClose={() => setSettingsOpen(false)} />}

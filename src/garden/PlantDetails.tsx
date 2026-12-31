@@ -6,6 +6,7 @@ import { daysBetween, growingDays, progress, stageOf } from './forecast'
 import { useJobs } from './Jobs'
 import { perSpot } from './layout'
 import { amountText, learnedText, totals } from './log'
+import { Dishes } from './menu/Dishes'
 import { Neighbours } from './Neighbours'
 import { draftError, draftRow, PlantFields, type Draft } from './PlantFields'
 import { PlantPic } from './PlantPic'
@@ -16,7 +17,8 @@ import { plantName, type Batch, type GardenYear } from './year'
 const long = { day: 'numeric', month: 'short', year: 'numeric' } as const
 const DEMAND = { low: 'Light feeder', medium: 'Medium feeder', high: 'Hungry feeder' }
 
-export function PlantDetails({ batch, id, bed, store, year, canEdit, onClose, onMove, onPlant }: {
+export function PlantDetails({ batch, id, bed, store, year, canEdit, onClose, onMove, onPlant, onDish }: {
+  onDish: (id: string) => void
   batch: Batch; id: string; bed: MeasuredBed; store: GardenStore; year: GardenYear; canEdit: boolean; onClose: () => void; onMove: () => void; onPlant?: (key: string) => void
 }) {
   const p = batch.plants.find(x => x.id === id) ?? batch.first
@@ -66,6 +68,7 @@ export function PlantDetails({ batch, id, bed, store, year, canEdit, onClose, on
             {f.warnings.map(w => <p key={w} className="small warn">{w}</p>)}
             <p className="small"><strong>Ready when:</strong> {crop.ready}</p>
 
+            <Dishes crop={crop.key} store={store} onDish={onDish} />
             <h4>Its calendar</h4>
             <Timeline batch={batch} settings={store.settings} now={now} tick={jobs.tick} />
             {jobs.after}

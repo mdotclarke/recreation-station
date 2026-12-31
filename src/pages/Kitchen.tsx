@@ -5,6 +5,7 @@ import type { Supplier } from '../lib/types'
 import { TaskList, useTaskEditor } from '../components/tasks'
 import { DocList } from '../components/docs'
 import { ForKitchen } from '../garden/ForKitchen'
+import { Cooking, type View } from '../garden/menu/Cooking'
 import { useLearning } from '../garden/GardenApp'
 import { useGardenStore } from '../garden/store'
 import { useGardenYear } from '../garden/year'
@@ -21,7 +22,7 @@ export default function Kitchen() {
       <header className="page-head">
         <div><h1>Kitchen</h1><p className="muted">Menus, suppliers, ordering and everything a new chef needs on day one.</p></div>
       </header>
-      <FromGarden />
+      <FromGarden canEdit={can || canEditArea('garden')} />
       <section className="card">
         <div className="card-head"><h3>Suppliers</h3>{can && <button className="btn small" onClick={() => setEdit('new')}>+ Supplier</button>}</div>
         {suppliers.rows.length ? <div className="table-wrap"><table className="table">
@@ -54,11 +55,16 @@ export default function Kitchen() {
 }
 
 /** What the garden will bring in, from the same plan the garden team works with. */
-function FromGarden() {
+function FromGarden({ canEdit }: { canEdit: boolean }) {
   const store = useLearning(useGardenStore()), year = useGardenYear(store)
+  const [view, setView] = useState<View | 'ahead'>('menu'), [week, setWeek] = useState<string | null>(null), [dish, setDish] = useState<string | null>(null)
   // The garden's tables are optional, so the page works without them.
   if (store.loading || store.error) return null
-  return <ForKitchen store={store} year={year} empty="The garden team hasn't planted anything on the plan yet." />
+  return <>
+    <div className="seg kitchen-views" role="group" aria-label="Menu and recipes">{([['menu', 'Menu'], ['recipes', 'Recipes'], ['drinks', 'Drinks'], ['ahead', 'Harvests ahead']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => { setDish(null); setView(k) }}>{l}</button>)}</div>
+    {view === 'ahead' ? <ForKitchen store={store} year={year} empty="The garden team hasn't planted anything on the plan yet." />
+      : <Cooking view={view} store={store} year={year} canEdit={canEdit} week={week} onWeek={setWeek} open={dish} onOpen={setDish} />}
+  </>
 }
 
 function SupplierEditor({ s, onClose, onSaved }: { s: Supplier | null; onClose: () => void; onSaved: () => void }) {

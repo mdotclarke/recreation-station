@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Bed } from '../lib/types'
-import { DEFAULT_SETTINGS, type Feature, type Find, type GardenSettings, type GardenStore, type LogEntry, type NewPlant, type Plant, type PlantSet, type Seed } from '../garden/types'
+import { DEFAULT_SETTINGS, type Feature, type Find, type GardenSettings, type GardenStore, type LogEntry, type Meal, type NewPlant, type Plant, type PlantSet, type Seed } from '../garden/types'
+import type { Recipe } from '../garden/menu/recipes'
+import { weekOf } from '../garden/menu/weeks'
 import { sampleBeds, samplePlants } from './samples'
 
 /** The few parts of the claude.ai page database that the preview uses. */
@@ -14,7 +16,7 @@ export type PreviewMode = 'connecting' | 'saved' | 'unsaved'
 
 /**
  * Lets the planner run without the team database. On claude.ai it saves to the page's own storage
- * (one document per bed, one per bed's plants, one per month of the log, one per wild find, and a few single ones).
+ * (one document per bed, one per bed's plants, one per month of the log, one per week of the menu, one per wild find or recipe, and a few single ones).
  * Anywhere else it keeps changes until reload.
  */
 export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
@@ -28,6 +30,9 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   const [seeds, setSeeds] = useState<Seed[]>([])
   const [sets, showSets] = useState<PlantSet[]>([])
   const [finds, setFinds] = useState<Find[]>([])
+  /** The menu by week, under its Monday. */
+  const [menu, setMenu] = useState<Record<string, Meal[]>>({})
+  const [recipes, setRecipes] = useState<Recipe[]>([])
   /** The sets as last changed here, so that quick changes one after another build on each other. */
   const lastSets = useRef<PlantSet[]>([])
   const setSets = (l: PlantSet[]) => { lastSets.current = l; showSets(l) }
@@ -60,6 +65,8 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
       stops.push(d.doc('garden/seeds').onSnapshot(s => { seen('seeds', s); setSeeds((s.data()?.list ?? []) as Seed[]) }, lost))
       stops.push(d.doc('garden/sets').onSnapshot(s => { seen('sets', s); setSets((s.data()?.list ?? []) as PlantSet[]) }, lost))
       stops.push(d.collection('finds').onSnapshot(s => { seen('finds', s); setFinds(s.docs.map(x => ({ ...x.data(), id: x.id }) as Find)) }, lost))
+      stops.push(d.collection('meals').onSnapshot(s => { seen('meals', s); setMenu(Object.fromEntries(s.docs.map(x => [x.id, (x.data()?.list ?? []) as Meal[]]))) }, lost))
+      stops.push(d.collection('recipes').onSnapshot(s => { seen('recipes', s); setRecipes(s.docs.map(x => ({ ...x.data(), id: x.id }) as Recipe)) }, lost))
       setMode('saved')
     }
     start()
@@ -68,12 +75,12 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
 
   const write = async (local: () => void, remote: (d: Db) => Promise<unknown>) => {
     if (!db.current) { local(); return null }
-    if (fresh.current.size < 8) return 'Still connecting. Try again in a moment.'
+    if (fresh.current.size < 10) return 'Still connecting. Try again in a moment.'
     try { await remote(db.current); return null }
     catch (e) { return `That didn't save: ${(e as { message?: string }).message ?? 'unknown problem'}` }
   }
   const all = byBed ?? {}
-  const plants = useMemo(() => Object.values(byBed ?? {}).flat(), [byBed]), entries = useMemo(() => Object.values(log).flat(), [log])
+  const plants = useMemo(() => Object.values(byBed ?? {}).flat(), [byBed]), entries = useMemo(() => Object.values(log).flat(), [log]), meals = useMemo(() => Object.values(menu).flat(), [menu])
   const putPlants = (changes: Record<string, Plant[]>) => write(
     () => setByBed(x => ({ ...x, ...changes })),
     d => Promise.all(Object.entries(changes).map(([id, plants]) => d.doc(`bedplants/${id}`).set({ plants }))))
@@ -84,6 +91,9 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   const putLog = (changes: Record<string, LogEntry[]>) => write(
     () => setLog(x => ({ ...x, ...changes })),
     d => Promise.all(Object.entries(changes).map(([month, entries]) => d.doc(`log/${month}`).set({ entries }))))
+  const putMeals = (changes: Record<string, Meal[]>) => write(
+    () => setMenu(x => ({ ...x, ...changes })),
+    d => Promise.all(Object.entries(changes).map(([week, list]) => d.doc(`meals/${week}`).set({ list }))))
   const putFeatures = (list: Feature[]) => write(() => setFeatures(list), d => d.doc('garden/features').set({ list }))
   const putSeeds = (list: Seed[]) => write(() => setSeeds(list), d => d.doc('garden/seeds').set({ list }))
   const putSets = async (list: PlantSet[]) => {
@@ -95,7 +105,7 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
   }
 
   return { mode, store: {
-    beds: beds ?? [], plants, settings, picks, features, seeds, sets, finds, log: entries, loading: !error && (!beds || !byBed), error: null,
+    beds: beds ?? [], plants, settings, picks, features, seeds, sets, finds, meals, recipes, log: entries, loading: !error && (!beds || !byBed), error: null,
     addBed: b => putBed({ ...b, id: crypto.randomUUID() }),
     updateBed: async (id, patch) => { const b = beds?.find(x => x.id === id); return b ? putBed({ ...b, ...patch }) : 'That bed is gone.' },
     removeBed: id => write(
@@ -141,5 +151,15 @@ export function usePreviewStore(): { store: GardenStore; mode: PreviewMode } {
     removeSet: id => putSets(lastSets.current.filter(x => x.id !== id)),
     saveFind: f => write(() => setFinds(l => [...l.filter(x => x.id !== f.id), f]), d => d.doc(`finds/${f.id}`).set(f)),
     removeFind: id => write(() => setFinds(l => l.filter(x => x.id !== id)), d => d.doc(`finds/${id}`).delete()),
+    saveMeals: list => {
+      const ids = new Set(list.map(m => m.id)), next: Record<string, Meal[]> = {}
+      // A dish moved to another week leaves the one it was in.
+      for (const [w, l] of Object.entries(menu)) if (l.some(m => ids.has(m.id))) next[w] = l.filter(m => !ids.has(m.id))
+      for (const m of list) { const w = weekOf(m.on_date); next[w] = [...next[w] ?? menu[w] ?? [], m] }
+      return putMeals(next)
+    },
+    removeMeal: id => putMeals(Object.fromEntries(Object.entries(menu).filter(([, l]) => l.some(m => m.id === id)).map(([w, l]) => [w, l.filter(m => m.id !== id)]))),
+    saveRecipe: r => write(() => setRecipes(l => [...l.filter(x => x.id !== r.id), r]), d => d.doc(`recipes/${r.id}`).set(r)),
+    removeRecipe: id => write(() => setRecipes(l => l.filter(x => x.id !== id)), d => d.doc(`recipes/${id}`).delete()),
   } }
 }

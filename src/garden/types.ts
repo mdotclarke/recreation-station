@@ -1,5 +1,6 @@
 import type { Bed } from '../lib/types'
 import type { Method } from './crops'
+import type { MealTime, Recipe } from './menu/recipes'
 import { zoneOf, type ZoneId } from './zones'
 
 /** Plant positions are saved in steps of 30 cm: col 1.5 is half a step past the second one. */
@@ -26,7 +27,7 @@ export type NewLog = Omit<LogEntry, 'id'>
 
 export type FeatureKind = 'path' | 'tree' | 'hedge' | 'building' | 'water' | 'compost'
 /** Something on the plan that isn't a bed. Measurements in metres, from its top left corner. */
-export type Feature = { id: string; kind: FeatureKind; name: string | null; x_m: number; y_m: number; w_m: number; h_m: number; /** How tall it is, for its shade. */ tall_m: number }
+export type Feature = { id: string; kind: FeatureKind; name: string | null; x_m: number; y_m: number; w_m: number; h_m: number; /** How tall it is, for its shade. */ tall_m: number; /** What a tree or hedge gives, from the catalogue. */ crop?: string | null }
 
 /** What is in the seed box. `id` is the crop and variety together. */
 export type Seed = { id: string; crop: string; variety: string | null; have: boolean; amount: string | null; /** Year on the packet. */ use_by: number | null }
@@ -67,6 +68,9 @@ export type Find = { id: string; what: string; name: string; on_date: string; no
 /** Plants kept together under a name, such as Spring. A plant can be in several. */
 export type PlantSet = { id: string; name: string; crops: string[]; sort: number }
 
+/** A dish on the menu. `recipe` is empty for something without a recipe here, such as leftovers. */
+export type Meal = { id: string; on_date: string; meal: MealTime; recipe: string | null; name: string; adults: number; children: number }
+
 /** Each write resolves to an error message, or null when it worked. */
 export type Result = Promise<string | null>
 export type GardenStore = {
@@ -75,6 +79,9 @@ export type GardenStore = {
   picks: string[]
   sets: PlantSet[]
   finds: Find[]
+  meals: Meal[]
+  /** The team's own recipes, and its versions of the built-in ones, which share their id. */
+  recipes: Recipe[]
   log: LogEntry[]; features: Feature[]; seeds: Seed[]
   loading: boolean; error: string | null
   addBed: (b: Omit<Bed, 'id'>) => Result
@@ -98,6 +105,11 @@ export type GardenStore = {
   removeSet: (id: string) => Result
   saveFind: (f: Find) => Result
   removeFind: (id: string) => Result
+  /** Adds them, or replaces those with the same id. */
+  saveMeals: (m: Meal[]) => Result
+  removeMeal: (id: string) => Result
+  saveRecipe: (r: Recipe) => Result
+  removeRecipe: (id: string) => Result
 }
 
 export type MeasuredBed = Bed & { length_m: number; width_m: number }

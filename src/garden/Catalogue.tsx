@@ -4,6 +4,7 @@ import { fmt, MONTHS, today } from '../lib/dates'
 import { lasting, type Crop, type Info } from './crops'
 import { photosOf, photoUrl } from './forage'
 import { harvestMonths, nextWindow } from './forecast'
+import { Dishes } from './menu/Dishes'
 import { MonthStrip } from './MonthStrip'
 import { Neighbours } from './Neighbours'
 import { PlantPic } from './PlantPic'
@@ -21,8 +22,8 @@ const isQuick = (c: Crop) => !lasting(c) && c.days[1] <= 60
 /** Plants for shade also grow in part shade, and so on down. */
 const suits = (c: Crop, light: Info['light']) => light === 'sun' ? c.light !== 'shade' : light === 'part' ? c.light !== 'sun' : c.light === 'shade'
 
-export function Catalogue({ store, year, onBatch, canEdit, filters: f, setFilters, open, setOpen, onPlant, onForage }: {
-  store: GardenStore; year: GardenYear; onBatch: (b: Batch) => void; canEdit: boolean; filters: Filters; setFilters: (f: Filters) => void
+export function Catalogue({ store, year, onBatch, canEdit, filters: f, setFilters, open, setOpen, onPlant, onForage, onDish }: {
+  onDish: (id: string) => void; store: GardenStore; year: GardenYear; onBatch: (b: Batch) => void; canEdit: boolean; filters: Filters; setFilters: (f: Filters) => void
   open: string | null; setOpen: (key: string | null) => void; onPlant: (key: string) => void; onForage: (key: string) => void
 }) {
   const { settings, picks } = store
@@ -70,13 +71,13 @@ export function Catalogue({ store, year, onBatch, canEdit, filters: f, setFilter
       })}</div>
       {!list.length && <div className="empty">No plant matches all of that. Try removing a filter.</div>}
     </section>
-    {crop && <PlantSheet batches={inBeds.get(crop.key)?.batches ?? []} onBatch={onBatch} onPair={setOpen} crop={crop} months={months.get(crop.key)!} store={store} canEdit={canEdit} onClose={() => setOpen(null)} onSave={() => toggle(crop.key)} onPlant={() => onPlant(crop.key)} onForage={() => onForage(crop.key)} />}
+    {crop && <PlantSheet batches={inBeds.get(crop.key)?.batches ?? []} onBatch={onBatch} onPair={setOpen} crop={crop} months={months.get(crop.key)!} store={store} canEdit={canEdit} onClose={() => setOpen(null)} onSave={() => toggle(crop.key)} onPlant={() => onPlant(crop.key)} onForage={() => onForage(crop.key)} onDish={onDish} />}
   </>
 }
 
 /** Everything about one plant, before it is planted. */
-export function PlantSheet({ batches, onBatch, onPair, crop, months, store, canEdit, onClose, onSave, onPlant, onForage }: {
-  batches: Batch[]; onBatch: (b: Batch) => void; onPair: (key: string) => void
+export function PlantSheet({ batches, onBatch, onPair, crop, months, store, canEdit, onClose, onSave, onPlant, onForage, onDish }: {
+  onDish: (id: string) => void; batches: Batch[]; onBatch: (b: Batch) => void; onPair: (key: string) => void
   crop: Crop; months: Set<number>; store: GardenStore; canEdit: boolean; onClose: () => void; onSave: () => void; onPlant: () => void; onForage: () => void
 }) {
   const [error, setError] = useState<string | null>(null)
@@ -109,6 +110,7 @@ export function PlantSheet({ batches, onBatch, onPair, crop, months, store, canE
       {canEdit && !crop.noBed && store.sets.length > 0 && <><h4>Your sets</h4><div className="toggles">{store.sets.map(s => { const on = s.crops.includes(crop.key)
         return <button key={s.id} className={`toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={async () => setError(await store.saveSet({ ...s, crops: on ? s.crops.filter(k => k !== crop.key) : [...s.crops, crop.key] }))}>{on ? '✓ ' : ''}{s.name}</button> })}</div>
         {error && <p className="form-error" role="alert">{error}</p>}</>}
+      <Dishes crop={crop.key} store={store} onDish={onDish} />
       <Neighbours crop={crop} onPick={onPair} />
       {wild && <p className="small"><button className="link-btn" onClick={onForage}>How to recognise it in the wild</button></p>}
     </Modal>

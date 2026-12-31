@@ -9,7 +9,7 @@ import type { GardenSettings, LogEntry } from './types'
 import { plantName, type Batch } from './year'
 
 /** Picked whole, so the number of plants is the number of heads or roots. */
-const WHOLE = new Set(['lettuce', 'cabbage', 'cauliflower', 'broccoli', 'celeriac', 'bulb-fennel', 'garlic', 'onion', 'shallot', 'leek', 'kohlrabi', 'carrot', 'beetroot', 'parsnip', 'turnip', 'radish', 'swede', 'pak-choi', 'chinese-cabbage', 'endive', 'chicory'])
+export const WHOLE = new Set(['lettuce', 'cabbage', 'cauliflower', 'broccoli', 'celeriac', 'bulb-fennel', 'garlic', 'onion', 'shallot', 'leek', 'kohlrabi', 'carrot', 'beetroot', 'parsnip', 'turnip', 'radish', 'swede', 'pak-choi', 'chinese-cabbage', 'endive', 'chicory'])
 export type Coming = { batch: Batch; name: string; variety: string | null; from: string; to: string; how: string; amount: string; ready: string; /** Months it keeps. */ keeps?: number }
 
 /** What can be picked between two dates, soonest first. */

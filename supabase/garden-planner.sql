@@ -71,6 +71,7 @@ create table if not exists public.garden_features (
   w_m numeric not null check (w_m > 0), h_m numeric not null check (h_m > 0),
   tall_m numeric not null default 0 check (tall_m between 0 and 50)
 );
+alter table public.garden_features add column if not exists crop text;  -- what a tree or hedge gives, a key from the plant catalogue
 
 -- The seed box. The id is the crop and variety together.
 create table if not exists public.garden_seeds (
@@ -107,6 +108,24 @@ create table if not exists public.garden_finds (
   lon double precision not null check (lon between -180 and 180)
 );
 
+-- The kitchen's menu, one row per dish.
+create table if not exists public.garden_meals (
+  id uuid primary key default gen_random_uuid(),
+  on_date date not null,
+  meal text not null check (meal in ('breakfast','lunch','dinner','drinks')),
+  recipe text,                         -- a recipe id, or empty for something without one
+  name text not null check (length(name) between 1 and 120),
+  adults int not null default 0 check (adults between 0 and 1000),
+  children int not null default 0 check (children between 0 and 1000)
+);
+create index if not exists garden_meals_date on public.garden_meals (on_date);
+
+-- The team's own recipes, and its versions of the built-in ones (same id as in src/garden/menu/recipes.ts).
+create table if not exists public.garden_recipes (
+  id text primary key,
+  data jsonb not null
+);
+
 do $$
 declare t text;
 begin
@@ -116,6 +135,14 @@ begin
     execute format('create policy "team can read" on public.%I for select to authenticated using (public.me() is not null)', t);
     execute format('drop policy if exists "garden team edits" on public.%I', t);
     execute format('create policy "garden team edits" on public.%I for all to authenticated using (public.in_area(''garden'')) with check (public.in_area(''garden''))', t);
+  end loop;
+  -- The kitchen writes its own menu. The garden team can too.
+  foreach t in array array['garden_meals','garden_recipes'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "team can read" on public.%I', t);
+    execute format('create policy "team can read" on public.%I for select to authenticated using (public.me() is not null)', t);
+    execute format('drop policy if exists "kitchen team edits" on public.%I', t);
+    execute format('create policy "kitchen team edits" on public.%I for all to authenticated using (public.in_area(''kitchen'') or public.in_area(''garden'')) with check (public.in_area(''kitchen'') or public.in_area(''garden''))', t);
   end loop;
 end $$;
 

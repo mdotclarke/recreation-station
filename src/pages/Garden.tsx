@@ -66,7 +66,7 @@ export default function Garden() {
 
   return (
     <div className="page">
-      <GardenApp store={garden} canEdit={can} weather={weather} extra={[{ id: 'jobs', label: 'Jobs', content: jobs }]} />
+      <GardenApp store={garden} canEdit={can} canCook={can || canEditArea('kitchen')} weather={weather} extra={[{ id: 'jobs', label: 'Jobs', content: jobs }]} />
       {editor}
       {editP && <PlantingEditor p={editP === 'new' ? null : editP} beds={garden.beds} onClose={() => setEditP(null)} onSaved={plantings.reload} />}
     </div>

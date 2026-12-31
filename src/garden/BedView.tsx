@@ -28,7 +28,8 @@ const list = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join
 export type Dropped = { key: string; x: number; y: number; n: number }
 
 /** One bed close up: set the date and layout for the chosen plant, or tap a plant for its details. */
-export function BedView({ bed, store, year, sun: hours, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen, dropped, within, nav, onDrafting }: {
+export function BedView({ bed, store, year, sun: hours, looks, canEdit, onEditBed, openId, onOpen, crop: chosen, onChosen, dropped, within, nav, onDrafting, onDish }: {
+  onDish: (id: string) => void
   bed: MeasuredBed; store: GardenStore; year: GardenYear; looks: Look[]; canEdit: boolean; onEditBed: () => void
   /** Hours of direct sun, once hills or something on the plan cast shade. */
   sun: { today: number; june: number; december: number } | null
@@ -253,7 +254,7 @@ export function BedView({ bed, store, year, sun: hours, looks, canEdit, onEditBe
         })}</ul>
         {clashes.length > 0 && <><h4>Worth a second look</h4><ul className="plain pairs">{clashes.map(({ a, pair }) => <li key={a.crop + pair.crop.key} className="no"><PlantPic crop={pair.crop} size={40} /><span><strong>{plantName(a)} beside {pair.crop.name.toLowerCase()}</strong><Why p={pair} /></span></li>)}</ul></>}</>}
 
-      {open && openId && <PlantDetails batch={open} id={openId} bed={bed} store={store} year={year} canEdit={canEdit} onClose={() => onOpen(null)} onMove={() => { setMoving(true); onOpen(null) }} onPlant={canEdit ? key => { onOpen(null); start(key) } : undefined} />}
+      {open && openId && <PlantDetails onDish={onDish} batch={open} id={openId} bed={bed} store={store} year={year} canEdit={canEdit} onClose={() => onOpen(null)} onMove={() => { setMoving(true); onOpen(null) }} onPlant={canEdit ? key => { onOpen(null); start(key) } : undefined} />}
     </section>
   )
 }
