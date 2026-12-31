@@ -48,7 +48,7 @@ function Shell() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand"><span className="brand-mark">✿</span> Recreation Station</div>
+        <div className="brand"><span className="brand-mark">❦</span> Recreation Station</div>
         <nav>{NAV.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/'}><span className="nav-icon">{n.icon}</span><span>{n.label}</span></NavLink>)}</nav>
         <div className="me">
           <NavLink to={`/team/${me.id}`} className="person-name"><Avatar id={me.id} />{me.full_name}</NavLink>
@@ -57,7 +57,7 @@ function Shell() {
       </aside>
       <main>
         <div className="topbar">
-          <div className="brand"><span className="brand-mark">✿</span> Recreation Station</div>
+          <div className="brand"><span className="brand-mark">❦</span> Recreation Station</div>
           <NavLink to="/docs" className="small">Docs</NavLink>
           <NavLink to={`/team/${me.id}`} aria-label="My profile"><Avatar id={me.id} size={30} /></NavLink>
         </div>

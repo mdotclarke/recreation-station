@@ -14,7 +14,9 @@ About 20 minutes, once. You need three free accounts: GitHub (you have it), Supa
    who may sign in. Justin and Catherine are optional; leave them as `null` and add them later
    from the Team page.
    This loads the January to November roadmap, areas, onboarding steps, starter crop plan and docs.
-4. Open **Project Settings → API keys** (or the **Connect** button) and copy:
+4. Paste [`supabase/garden-planner.sql`](supabase/garden-planner.sql) into another new query and **Run**.
+   This adds the garden tables (beds, plants, the harvest and job log, paths and trees, seeds, saved plants, menus and recipes), and it is safe to run on a database you set up earlier.
+5. Open **Project Settings → API keys** (or the **Connect** button) and copy:
    - the **Project URL** (`https://xxxx.supabase.co`)
    - the **publishable** (or `anon`) key. Never use the `secret` / `service_role` key in the app.
 
@@ -71,3 +73,19 @@ npm install
 cp .env.example .env.local   # then fill in the two values
 npm run dev                  # opens http://localhost:5173
 ```
+
+### Live weather for the garden
+The frost and watering alerts use average dates until someone sets where the garden is, on the
+Calendar page (under Season). After that the page asks MET Norway (api.met.no, free, CC BY 4.0) for the forecast,
+with the place rounded to about a kilometre. No account or key is needed.
+
+### Jardin Sauvage on its own
+
+`npm run build:planner` builds just the garden app (calendar, beds, plant catalogue, harvest year
+and wild plant guide) into `dist-planner/`, with sample beds and no sign-in or database. It is the version used to try
+it out before the full site is online.
+
+Plant photos are in `public/foraging/`, with their credits in `src/garden/photos.json`. They come
+from iNaturalist's open data under CC0, CC BY or CC BY-SA licences, so keep the credit next to each one.
+Look at any new photo yourself before adding it, and check that it shows the right species. The map in
+`src/garden/sightings.json` is made from the same data, with the department outline from france-geojson.
